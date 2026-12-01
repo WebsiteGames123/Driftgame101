@@ -146,7 +146,58 @@ function defaultSave() {
 // ---------- HTTP API ----------
 const app = express();
 app.use(express.json({ limit: '256kb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+
+function resolveIndex() {
+  const candidates = [
+    path.join(__dirname, 'public', 'index.html'),
+    path.join(__dirname, 'index.html'),
+    path.join(__dirname, 'public', 'DriftKing.html'),
+    path.join(process.cwd(), 'public', 'index.html'),
+    path.join(process.cwd(), 'index.html'),
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  return null;
+}
+
+const INDEX_HTML = resolveIndex();
+const STATIC_DIR = INDEX_HTML ? path.dirname(INDEX_HTML) : path.join(__dirname, 'public');
+console.log('[drift] __dirname =', __dirname);
+console.log('[drift] cwd       =', process.cwd());
+console.log('[drift] index     =', INDEX_HTML);
+try {
+  console.log('[drift] dir files =', fs.readdirSync(__dirname).join(', '));
+} catch (e) {
+  console.log('[drift] readdir failed', e.message);
+}
+
+if (fs.existsSync(STATIC_DIR)) {
+  app.use(express.static(STATIC_DIR));
+}
+
+app.get('/debug', (_req, res) => {
+  let files = [];
+  try { files = fs.readdirSync(__dirname); } catch (e) { files = [String(e)]; }
+  let pub = [];
+  try { pub = fs.readdirSync(path.join(__dirname, 'public')); } catch (e) { pub = []; }
+  res.type('json').send({
+    ok: true,
+    dirname: __dirname,
+    cwd: process.cwd(),
+    index: INDEX_HTML,
+    rootFiles: files,
+    publicFiles: pub,
+  });
+});
+
+app.get('/', (_req, res) => {
+  const file = resolveIndex();
+  if (file) return res.sendFile(file);
+  res.status(404).type('html').send(
+    '<h1>Cannot find index.html</h1><p>Open <a href="/debug">/debug</a> and make sure index.html is on GitHub next to server.js (or in public/).</p>'
+  );
+});
 
 app.get('/api/config', (_req, res) => {
   res.json({
