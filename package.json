@@ -1,0 +1,19 @@
+{
+  "name": "drift-king-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Drift King multiplayer + Google Sign-In + cloud saves",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "google-auth-library": "^9.15.1",
+    "ws": "^8.18.0"
+  }
+}
