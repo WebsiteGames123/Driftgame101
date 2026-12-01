@@ -2320,6 +2320,7 @@ function mpHandle(m){
     case 'auth':if(m.ok)net.user=m.user;else mpMsg(m.e);break;
     case 'room':
       if(m.you)net.id=m.you;net.room=m;
+      if(m.started&&!net.started){mpBegin(m);break}
       if(!net.started)mpShow('mplobby');
       drawLobby();break;
     case 'start':mpBegin(m);break;

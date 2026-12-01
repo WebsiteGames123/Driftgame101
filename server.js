@@ -505,11 +505,16 @@ async function handleMsg(client, m) {
     }
     case 'start': {
       const room = rooms.get(client.roomCode);
-      if (!room || room.host !== client.id) throw new Error('Only host can start');
+      if (!room) throw new Error('Not in a group');
+      if (String(room.host) !== String(client.id)) throw new Error('Only host can start');
       room.started = true;
-      // send full start snapshot to everyone
-      const payload = { t: 'start', ...roomPublic(room) };
-      broadcastRoom(room, payload);
+      // IMPORTANT: put t:'start' AFTER spread so it is not overwritten by roomPublic's t:'room'
+      for (const p of room.players) {
+        const c = clients.get(p.id);
+        if (c && c.ws.readyState === 1) {
+          send(c.ws, { ...roomPublic(room, p.id), t: 'start' });
+        }
+      }
       break;
     }
     case 'st': {
