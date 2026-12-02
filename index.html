@@ -111,6 +111,21 @@
     #gfx button{min-height:30px;padding:4px 12px}
     #go{margin-top:8px;padding:8px;min-height:44px}
   }
+
+  /* mobile quick bar + panels */
+  #mbar{position:absolute;display:none;gap:6px;pointer-events:auto;top:116px;right:10px;flex-direction:column;z-index:6}
+  #mbar button{min-width:46px;height:40px;padding:0 8px;background:#000b;border:2px solid #fff5;border-radius:12px;font:700 12px system-ui,sans-serif;touch-action:manipulation}
+  @media (pointer:coarse){#mbar{display:flex}#admin{inset:calc(8px + env(safe-area-inset-top,0px)) 12px auto 12px!important}}
+  @media (pointer:coarse) and (max-height:500px){#mbar{flex-direction:row;top:8px;right:auto;left:50%;transform:translateX(-50%)}}
+  #pause,#sndpanel{position:fixed;inset:0;z-index:50;display:flex;overflow:auto;padding:16px;background:#05070bf4;touch-action:pan-y}
+  #pause{z-index:45}
+  .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .pgrid button{min-height:54px;font-size:14px}
+  .srow{display:flex;justify-content:space-between;font-weight:700;margin-top:12px}
+  #sndpanel input[type=range]{width:100%;height:32px;touch-action:pan-y}
+  #sndpanel select{width:100%}
+  #admin{touch-action:manipulation}
+  #adminlog{touch-action:pan-y}
 </style>
 </head>
 <body>
@@ -119,8 +134,26 @@
   <div id="score"></div><div id="board"></div><div id="combo"></div><div id="speed"></div>
   <canvas id="map" width="280" height="280"></canvas>
   <div id="nitrobar"><div id="nitrofill"></div></div>
-  <div id="help">W/↑ gas · S/↓ brake · A D/← → steer · SPACE handbrake · SHIFT nitro · C camera · R reset · M sound · ESC menu</div>
+  <div id="help">W/↑ gas · S/↓ brake · A D/← → steer · SPACE handbrake · SHIFT nitro · C camera · L cam lock · R reset · M sound · O sound settings · ` admin · ESC menu · gamepad supported</div>
+  <div id="mbar"><button id="mMenu" aria-label="Menu">☰ MENU</button><button id="mCam">📷 CAM</button><button id="mReset">↺ RESET</button><button id="mSound">🔊</button></div>
 </div>
+<div id="pause" class="hidden"><div class="panel" style="margin:auto">
+  <h1 style="font-size:30px">PAUSE MENU</h1>
+  <button id="pResume" class="bigbtn" style="background:#e8402a;font-size:20px;min-height:54px;margin-top:6px">▶ RESUME</button>
+  <div class="pgrid">
+    <button id="pCam">CAMERA</button><button id="pLock">CAM LOCK</button>
+    <button id="pReset">↺ RESET CAR</button><button id="pSound">SOUND</button>
+    <button id="pSet">🎚 SOUND SETTINGS</button><button id="pAdmin">⌨ ADMIN CONSOLE</button>
+  </div>
+  <button id="pMenu" class="bigbtn" style="background:#454954;font-size:18px;min-height:50px">MAIN MENU</button>
+  <div style="font-size:12px;opacity:.7;margin-top:12px">Gamepad: RT gas · LT brake · left stick/D-pad steer · A handbrake · X/RB nitro · Y camera · LB cam lock · B reset · Back sound · Start menu</div>
+</div></div>
+<div id="sndpanel" class="hidden"><div class="panel" style="margin:auto">
+  <h1 style="font-size:28px">SOUND</h1>
+  <div id="sndrows"></div>
+  <div class="pgrid"><button id="sTest">▶ TEST ENGINE + TURBO + NITRO</button><button id="sReset">RESET SOUND</button></div>
+  <button id="sClose" class="bigbtn" style="background:#454954;font-size:18px;min-height:50px">DONE</button>
+</div></div>
 <div id="touch">
   <div><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button></div>
   <div>
@@ -142,6 +175,7 @@
   <h3>PAINT</h3><div class="row" id="colors"></div>
   <h3>MAP</h3><div class="pick"><button data-pick="maps" data-step="-1" aria-label="Previous map">◀</button><select id="maps" aria-label="Map"></select><button data-pick="maps" data-step="1" aria-label="Next map">▶</button></div>
   <h3>GRAPHICS</h3><div class="row" id="gfx"></div>
+  <h3>SOUND</h3><div class="row"><button id="gsound">🎚 SOUND SETTINGS</button></div>
   <button id="go">START DRIVING</button>
   <button id="mpbtn" class="hidden">MULTIPLAYER</button>
 </div></div>
@@ -155,7 +189,7 @@
   <input id="wname" placeholder="Offline username (3-16)" maxlength="16" autocomplete="username">
   <input id="wpass" type="password" placeholder="Offline password (4+)" maxlength="32" autocomplete="current-password" style="width:100%;box-sizing:border-box;font:600 18px system-ui,sans-serif;color:#fff;background:#1b1f29;border:2px solid #ffffff44;border-radius:8px;padding:0 12px;height:48px;margin-top:8px">
   <button id="wgo" class="bigbtn" style="background:#454954">OFFLINE LOGIN / REGISTER</button>
-  <div style="margin-top:10px;font-size:12px;opacity:.75">Owner commands: press <b>`</b> in-game. First Google user (or OWNER_EMAIL) is owner on the server.</div>
+  <div style="margin-top:10px;font-size:12px;opacity:.75">Owner commands: press <b>`</b> in-game (on phones: ☰ MENU → ADMIN CONSOLE). First Google user (or OWNER_EMAIL) is owner on the server.</div>
 </div></div>
 <div id="home" class="hidden"><div class="panel">
   <h1>DRIFT KING</h1><div id="hello" style="margin-bottom:6px"></div>
@@ -190,7 +224,7 @@
     <button id="adminclose" style="padding:4px 10px">✕</button>
   </div>
   <div id="adminlog" style="height:140px;overflow:auto;font:13px ui-monospace,monospace;background:#0008;border-radius:8px;padding:8px;margin-bottom:8px;white-space:pre-wrap"></div>
-  <input id="admincmd" placeholder="give car inf · give money 5000 · ban User · role create vip · help" style="width:100%;box-sizing:border-box;font:600 14px system-ui,sans-serif;color:#fff;background:#1b1f29;border:2px solid #ffffff44;border-radius:8px;padding:0 10px;height:40px">
+  <div style="display:flex;gap:6px"><input id="admincmd" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="give car inf · give money 5000 · ban User · role create vip · help" style="flex:1;min-width:0;box-sizing:border-box;font:600 14px system-ui,sans-serif;color:#fff;background:#1b1f29;border:2px solid #ffffff44;border-radius:8px;padding:0 10px;height:40px"><button id="adminrun" style="height:40px;background:#e8402a">RUN</button></div>
   <div style="font-size:11px;opacity:.7;margin-top:6px">Owner / mod only. Type <b>help</b> for commands.</div>
 </div>
 <script>
@@ -1397,10 +1431,11 @@ function openAdmin(){
   if(!hasPerm(net.name,'give')&&!hasPerm(net.name,'ban')&&!hasPerm(net.name,'role')){
     adminLog('No admin permissions on this account.');
   }
+  for(const k in keys)keys[k]=false;
   $('admin').classList.remove('hidden');
   $('admincmd').focus();
 }
-function closeAdmin(){$('admin').classList.add('hidden')}
+function closeAdmin(){$('admin').classList.add('hidden');$('admincmd').blur()}
 function findCar(q){
   q=String(q||'').toLowerCase();
   if(q==='all'||q==='inf')return 'all';
@@ -1892,17 +1927,62 @@ function resetCar(i){
 // ---------------------------------------------------------------- input and sound
 const keys={};
 const K=(...a)=>a.some(k=>keys[k])?1:0;
+// ---- settings that persist on this device
+const SND_DEFAULT={master:.8,engine:1,turbo:.9,nitro:1,tires:1,engineType:'v8',muted:0};
+const snd=Object.assign({},SND_DEFAULT);
+try{Object.assign(snd,JSON.parse(store('drift-king-sound')||'{}'))}catch(e){}
+const saveSnd=()=>store('drift-king-sound',JSON.stringify(snd));
+let camLock=store('drift-king-camlock')==='1';
+
+// ---- small helpers shared by keyboard, touch buttons and gamepad
+const adminOpen=()=>!$('admin').classList.contains('hidden');
+const panelOpen=id=>!$(id).classList.contains('hidden');
+const toast=t=>{note=t;noteT=1.2};
+const CAMN=['CHASE','FAR','HOOD'];
+function syncPause(){
+  $('pCam').textContent='📷 CAMERA: '+CAMN[camMode];
+  $('pLock').textContent='🔒 CAM LOCK: '+(camLock?'ON':'OFF');
+  $('pSound').textContent=snd.muted?'🔇 SOUND: OFF':'🔊 SOUND: ON';
+  $('mSound').textContent=snd.muted?'🔇':'🔊';
+}
+function toggleCam(){camMode=(camMode+1)%3;toast('CAMERA: '+CAMN[camMode]);syncPause()}
+function toggleLock(){camLock=!camLock;store('drift-king-camlock',camLock?'1':'0');toast('CAMERA LOCK: '+(camLock?'ON':'OFF'));syncPause()}
+function doReset(){resetCar(car.idx);toast('CAR RESET')}
+function toggleMute(){snd.muted=snd.muted?0:1;saveSnd();initAudio();if(audio)audio.ctx.resume();toast('SOUND: '+(snd.muted?'OFF':'ON'));syncPause()}
+function openPause(){for(const k in keys)keys[k]=false;syncPause();$('pause').classList.remove('hidden')}
+function closePause(){$('pause').classList.add('hidden')}
+function openSnd(){for(const k in keys)keys[k]=false;initAudio();if(audio)audio.ctx.resume();buildSnd();$('sndpanel').classList.remove('hidden')}
+function closeSnd(){$('sndpanel').classList.add('hidden')}
+function leaveToMenu(){if(net.on)openMP();else{net.mode='single';$('gmode').textContent='SINGLE PLAYER · OFFLINE';showMenu(true)}}
+function goMenu(){            // Esc / Start button: closes whatever is open first, then opens the menu
+  if(adminOpen()){closeAdmin();return}
+  if(panelOpen('sndpanel')){closeSnd();return}
+  if(panelOpen('pause')){closePause();return}
+  leaveToMenu();
+}
+
+// ---- keyboard
+const isTyping=t=>!!(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable));
 addEventListener('keydown',e=>{
+  // typing in a text box (admin console, names, codes): the game must never react and the key must never be blocked
+  if(isTyping(e.target)){
+    if((e.code==='Escape'||e.code==='Backquote')&&adminOpen()){e.preventDefault();closeAdmin()}
+    return;
+  }
   if(!playing||net.ui)return;
+  if(e.code==='Backquote'){e.preventDefault();adminOpen()?closeAdmin():openAdmin();return}
+  if(e.code==='Escape'){goMenu();return}
+  if(adminOpen()||panelOpen('sndpanel')||panelOpen('pause'))return;   // overlay open: no driving
   keys[e.code]=true;
   if(e.code==='Space'||e.code.startsWith('Arrow')||e.code==='ShiftLeft'||e.code==='ShiftRight')e.preventDefault();
-  if(e.code==='KeyC')camMode=(camMode+1)%3;
-  if(e.code==='KeyR')resetCar(car.idx);
-  if(e.code==='KeyM'&&audio)audio.muted=!audio.muted;
-  if(e.code==='Escape'){if(!$('admin').classList.contains('hidden')){closeAdmin();return}if(net.on)openMP();else{net.mode='single';$('gmode').textContent='SINGLE PLAYER · OFFLINE';showMenu(true)}}
-  if(e.code==='Backquote'){e.preventDefault();if($('admin').classList.contains('hidden'))openAdmin();else closeAdmin()}
+  if(e.code==='KeyC')toggleCam();
+  if(e.code==='KeyL')toggleLock();
+  if(e.code==='KeyR')doReset();
+  if(e.code==='KeyM')toggleMute();
+  if(e.code==='KeyO')openSnd();
 });
 addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('focusin',e=>{if(isTyping(e.target))for(const k in keys)keys[k]=false});
 addEventListener('pagehide',()=>{if(playing)bank()});
 document.addEventListener('visibilitychange',()=>{last=performance.now()});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
@@ -1910,63 +1990,219 @@ for(const b of document.querySelectorAll('#touch button')){
   b.onpointerdown=e=>{e.preventDefault();keys[b.dataset.k]=true;b.classList.add('held')};
   b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{keys[b.dataset.k]=false;b.classList.remove('held')};
 }
+
+// ---- gamepad (Xbox / PlayStation / most Bluetooth pads, "standard" mapping)
+const pad={on:0,steer:0,gas:0,brake:0,hand:0,nitro:0,prev:{}};
+function pollPad(){
+  const list=navigator.getGamepads?navigator.getGamepads():[];let g=null;
+  for(const p of list)if(p&&p.connected){g=p;break}
+  if(!g){pad.on=0;pad.steer=pad.gas=pad.brake=pad.hand=pad.nitro=0;return}
+  pad.on=1;
+  const val=i=>g.buttons[i]?g.buttons[i].value:0,prs=i=>!!(g.buttons[i]&&g.buttons[i].pressed);
+  let x=g.axes[0]||0;x=Math.abs(x)<.12?0:(x-Math.sign(x)*.12)/.88;
+  pad.steer=clamp(x+(prs(15)?1:0)-(prs(14)?1:0),-1,1);
+  pad.gas=Math.max(val(7),prs(12)?1:0);pad.brake=Math.max(val(6),prs(13)?1:0);
+  pad.hand=prs(0)?1:0;pad.nitro=(prs(2)||prs(5))?1:0;
+  const edge=(i,fn)=>{const d=prs(i);if(d&&!pad.prev[i])fn();pad.prev[i]=d};
+  edge(3,toggleCam);edge(4,toggleLock);edge(1,doReset);edge(8,toggleMute);edge(9,goMenu);
+}
+
+// ---- audio: real engine built from firing pulses (one buffer = a few full 4-stroke cycles) played at the right speed
 let audio=null;
+const ENGINES={
+  v8:{name:'V8 Muscle (deep burble)',cyl:8,pat:[1,.6,.92,.7,1,.64,.88,.74],jit:[0,.01,-.006,.012,0,-.01,.007,-.005],low:1100,hi:4200,tone:1,idle:850,red:6800,drive:2.4},
+  v8f:{name:'V8 Flat-plane (screamer)',cyl:8,pat:[1,.94,1,.94,1,.94,1,.94],jit:[0],low:1500,hi:5200,tone:2,idle:1000,red:8200,drive:1.8},
+  i6:{name:'Inline-6 (smooth)',cyl:6,pat:[1,.96,1,.96,1,.96],jit:[0],low:1200,hi:4600,tone:1.4,idle:800,red:7200,drive:1.6},
+  i4:{name:'Inline-4 Turbo (raspy)',cyl:4,pat:[1,.82,1,.82],jit:[0,.004],low:1000,hi:4000,tone:1.2,idle:900,red:7000,drive:2.8},
+  v12:{name:'V12 (exotic)',cyl:12,pat:[1,.97],jit:[0],low:1400,hi:5000,tone:2.2,idle:900,red:8800,drive:1.4}
+};
+function makeEngineBuf(ctx,E,baseRpm,bright){
+  const sr=ctx.sampleRate,cyc=120/baseRpm,C=4,T=cyc*C,N=Math.round(sr*T),buf=ctx.createBuffer(1,N,sr),d=buf.getChannelData(0);
+  const sp=cyc/E.cyl;
+  for(let c=0;c<C;c++)for(let k=0;k<E.cyl;k++){
+    // every cycle is slightly different so it does not sound like a loop
+    const t0=c*cyc+(k/E.cyl)*cyc+E.jit[k%E.jit.length]*cyc+(Math.random()-.5)*sp*.05;
+    const a=E.pat[k%E.pat.length]*(.92+Math.random()*.16);
+    const tau=sp*(.34-.07*bright),f1=(1.5+E.tone*.45)/sp,i0=Math.floor(t0*sr),len=Math.floor(sp*sr*2.6);
+    let n=0;const al=.55+.3*bright;
+    for(let j=0;j<len;j++){
+      const t=j/sr,env=Math.exp(-t/tau);
+      n=n*al+(Math.random()*2-1)*(1-al);
+      const v=(Math.sin(6.2832*f1*t)*.9+Math.sin(6.2832*f1*2*t+1)*.4*(.5+bright)+n*(1.4+bright*1.6))*env*a*(j<24?j/24:1);
+      d[(((i0+j)%N)+N)%N]+=v;            // wraps round the end so the loop has no click
+    }
+  }
+  let pk=0;for(let i=0;i<N;i++)pk=Math.max(pk,Math.abs(d[i]));
+  for(let i=0;i<N;i++)d[i]/=pk*1.05;
+  return buf;
+}
+function buildEngine(){
+  const a=audio,ctx=a.ctx,E=ENGINES[snd.engineType]||ENGINES.v8;
+  if(a.eng){for(const s of a.eng.srcs){try{s.stop()}catch(e){}}try{a.eng.out.disconnect()}catch(e){}}
+  const out=ctx.createGain();out.connect(a.engIn);
+  const sL=ctx.createBufferSource(),sH=ctx.createBufferSource();
+  sL.buffer=makeEngineBuf(ctx,E,E.low,0);sH.buffer=makeEngineBuf(ctx,E,E.hi,1);sL.loop=sH.loop=true;
+  const gL=ctx.createGain(),gH=ctx.createGain();gL.gain.value=0;gH.gain.value=0;
+  sL.connect(gL);sH.connect(gH);gL.connect(out);gH.connect(out);sL.start();sH.start();
+  a.eng={srcs:[sL,sH],out,sL,sH,gL,gH,E};a.rpm=E.idle;
+}
+function rebuildEngine(){if(audio)buildEngine()}
 function initAudio(){
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC||audio)return;
-  const ctx=new AC(),master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);
-  // engine body
-  const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=600;
-  const eg=ctx.createGain();eg.gain.value=.11;filter.connect(eg);eg.connect(master);
-  const oscs=[['sawtooth',1],['square',.45],['sawtooth',1.005],['triangle',2.01]].map(([type,m])=>{
-    const o=ctx.createOscillator();o.type=type;o.connect(filter);o.start();return {o,m}});
-  // tire screech noise
-  const buf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),d=buf.getChannelData(0);
-  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  const noiseSrc=ctx.createBufferSource();noiseSrc.buffer=buf;noiseSrc.loop=true;
+  const ctx=new AC(),master=ctx.createGain();master.gain.value=0;
+  const comp=ctx.createDynamicsCompressor();master.connect(comp);comp.connect(ctx.destination);
+  const bus=()=>{const g=ctx.createGain();g.connect(master);return g};
+  const busEng=bus(),busTurbo=bus(),busNitro=bus(),busTires=bus();
+  const noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),nd=noise.getChannelData(0);
+  for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  const loopNoise=()=>{const s=ctx.createBufferSource();s.buffer=noise;s.loop=true;s.start();return s};
+  // engine chain: layers -> drive -> soft clip -> tone filter -> level
+  const engIn=ctx.createGain(),shaper=ctx.createWaveShaper(),curve=new Float32Array(1024);
+  for(let i=0;i<1024;i++)curve[i]=Math.tanh((i/512-1)*2.2);
+  shaper.curve=curve;
+  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;lp.Q.value=.7;
+  const engGain=ctx.createGain();engGain.gain.value=.3;
+  engIn.connect(shaper);shaper.connect(lp);lp.connect(engGain);engGain.connect(busEng);
+  // intake / exhaust air
+  const iBand=ctx.createBiquadFilter();iBand.type='bandpass';iBand.frequency.value=700;iBand.Q.value=.8;
+  const iG=ctx.createGain();iG.gain.value=0;loopNoise().connect(iBand);iBand.connect(iG);iG.connect(busEng);
+  // turbo whine
+  const tOsc=ctx.createOscillator(),tOsc2=ctx.createOscillator();tOsc.type='sine';tOsc2.type='triangle';tOsc.frequency.value=1500;tOsc2.frequency.value=2250;
+  const tBand=ctx.createBiquadFilter();tBand.type='bandpass';tBand.frequency.value=2000;tBand.Q.value=5;
+  const tG=ctx.createGain();tG.gain.value=0;tOsc.connect(tBand);tOsc2.connect(tBand);tBand.connect(tG);tG.connect(busTurbo);tOsc.start();tOsc2.start();
+  // tyre screech
   const band=ctx.createBiquadFilter();band.type='bandpass';band.frequency.value=1600;band.Q.value=4.5;
-  const sg=ctx.createGain();sg.gain.value=0;noiseSrc.connect(band);band.connect(sg);sg.connect(master);noiseSrc.start();
-  // turbo whistle (high airy tone)
-  const turboOsc=ctx.createOscillator();turboOsc.type='sine';turboOsc.frequency.value=900;
-  const turboF=ctx.createBiquadFilter();turboF.type='bandpass';turboF.frequency.value=1200;turboF.Q.value=8;
-  const turboG=ctx.createGain();turboG.gain.value=0;
-  turboOsc.connect(turboF);turboF.connect(turboG);turboG.connect(master);turboOsc.start();
-  // nitro whoosh (filtered noise burst layer)
-  const nitroSrc=ctx.createBufferSource();nitroSrc.buffer=buf;nitroSrc.loop=true;
-  const nitroBand=ctx.createBiquadFilter();nitroBand.type='highpass';nitroBand.frequency.value=800;
-  const nitroG=ctx.createGain();nitroG.gain.value=0;
-  nitroSrc.connect(nitroBand);nitroBand.connect(nitroG);nitroG.connect(master);nitroSrc.start();
-  // subtle sub thump on nitro
-  const sub=ctx.createOscillator();sub.type='sine';sub.frequency.value=55;
-  const subG=ctx.createGain();subG.gain.value=0;sub.connect(subG);subG.connect(master);sub.start();
-  audio={ctx,master,filter,oscs,sg,turboOsc,turboG,turboF,nitroG,nitroBand,sub,subG,muted:false};
+  const sg=ctx.createGain();sg.gain.value=0;loopNoise().connect(band);band.connect(sg);sg.connect(busTires);
+  // nitrous: sustained hiss + deep rumble
+  const nHp=ctx.createBiquadFilter();nHp.type='highpass';nHp.frequency.value=1800;
+  const nG=ctx.createGain();nG.gain.value=0;loopNoise().connect(nHp);nHp.connect(nG);nG.connect(busNitro);
+  const sub=ctx.createOscillator();sub.type='sine';sub.frequency.value=50;
+  const subG=ctx.createGain();subG.gain.value=0;sub.connect(subG);subG.connect(busNitro);sub.start();
+  audio={ctx,master,busEng,busTurbo,busNitro,busTires,noise,engIn,lp,engGain,iBand,iG,tOsc,tOsc2,tBand,tG,sg,nHp,nG,sub,subG,
+    rpm:850,cut:0,load:0,spool:0,pg:0,pb:0,testT:0,eng:null};
+  buildEngine();
 }
-function updateAudio(gas,screech,boost){
+// one-shot noise burst (hiss, pop, blow-off)
+function shot(type,f0,q,t,att,peak,dec,bus,f1){
+  const a=audio,ctx=a.ctx,s=ctx.createBufferSource();s.buffer=a.noise;s.loop=true;
+  const f=ctx.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);
+  if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+att+dec);
+  const g=ctx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+att+dec);
+  s.connect(f);f.connect(g);g.connect(bus);s.start(t,Math.random()*.5);s.stop(t+att+dec+.05);
+}
+function thunk(t,f0,f1,dur,peak,bus){
+  const ctx=audio.ctx,o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';
+  o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(peak,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(bus);o.start(t);o.stop(t+dur+.02);
+}
+function popBurst(t,n){
+  for(let i=0;i<n;i++){
+    const d=t+.03+i*(.06+Math.random()*.11);
+    shot('lowpass',700+Math.random()*500,.7,d,.001,.9,.07,audio.busEng);
+    shot('highpass',2400,.7,d,.001,.28,.04,audio.busEng);
+  }
+}
+function updateAudio(gas,screech,boost,dt){
   if(!audio)return;
-  const t=audio.ctx.currentTime,sp=Math.abs(car.speed),gear=Math.min(5,Math.floor(sp/12)),rev=clamp((sp-gear*12)/12,0,1);
-  const f=42+rev*95+gear*11+gas*14+boost*28;
-  for(const {o,m} of audio.oscs)o.frequency.setTargetAtTime(f*m,t,.04);
-  audio.filter.frequency.setTargetAtTime(320+gas*950+rev*550+boost*600,t,.07);
-  audio.sg.gain.setTargetAtTime(screech*.38,t,.05);
-  // turbo spool: rises with revs/gas, screams on nitro
-  const turboAmt=clamp(gas*.35+rev*.4+boost*1.1,0,1.2);
-  audio.turboOsc.frequency.setTargetAtTime(700+rev*900+boost*1400,t,.08);
-  audio.turboF.frequency.setTargetAtTime(900+rev*800+boost*1200,t,.08);
-  audio.turboG.gain.setTargetAtTime(turboAmt*.09,t,.1);
-  // nitro rush
-  audio.nitroG.gain.setTargetAtTime(boost*.28,t,.04);
-  audio.nitroBand.frequency.setTargetAtTime(600+boost*1200,t,.05);
-  audio.sub.frequency.setTargetAtTime(48+boost*30,t,.05);
-  audio.subG.gain.setTargetAtTime(boost*.14,t,.05);
-  audio.master.gain.setTargetAtTime(playing&&!audio.muted?.65:0,t,.1);
+  const a=audio,ctx=a.ctx,t=ctx.currentTime,E=a.eng.E,D=stats(carI);dt=dt||.016;
+  let sp=Math.abs(car.speed);
+  if(a.testT>0){   // demo from the sound menu: launch, nitro, lift off
+    a.testT-=dt;const k=clamp(1-a.testT/3.8,0,1);
+    gas=k<.8?1:0;boost=(k>.5&&k<.72)?1:0;screech=0;sp=D.top*.85*(k<.8?k/.8:.8*(1-(k-.8)*1.5));
+  }
+  const live=playing||a.testT>0,rng=E.red-E.idle;
+  // gearbox: revs climb through each gear and drop on shift; free-rev at a standstill or when wheelspinning
+  const span=Math.max(8,D.top*1.15/6),gear=Math.min(5,Math.floor(sp/span)),gf=clamp((sp-gear*span)/span,0,1);
+  let tgt=E.idle+(gear===0?gf*.95:.5+gf*.46)*rng;
+  if(gas&&(sp<span*.9||screech>.35))tgt=Math.max(tgt,E.idle+rng*.97);
+  tgt+=boost*rng*.04;
+  let r=a.rpm;
+  if(tgt>r)r=Math.min(tgt,r+rng*(gas?2.4:1.2)*dt);else r=Math.max(tgt,r-rng*(gas?1.8:1.1)*dt);
+  a.cut=Math.max(0,a.cut-dt);
+  if(r>E.red*.985&&gas){r=E.red*.93;a.cut=.07}          // rev limiter bounce
+  a.rpm=r;
+  const x=clamp((r-E.idle)/rng,0,1.05),m=clamp((x-.3)/.4,0,1);
+  a.load+=((gas?1:0)-a.load)*Math.min(1,dt*8);
+  const wob=1+(Math.random()-.5)*.012;
+  a.eng.sL.playbackRate.setTargetAtTime(r/E.low*wob,t,.02);
+  a.eng.sH.playbackRate.setTargetAtTime(r/E.hi*wob,t,.02);
+  a.eng.gL.gain.setTargetAtTime(Math.cos(m*1.5708),t,.03);
+  a.eng.gH.gain.setTargetAtTime(Math.sin(m*1.5708),t,.03);
+  a.engIn.gain.setTargetAtTime(E.drive*(.7+a.load*.6+boost*.6),t,.05);
+  a.lp.frequency.setTargetAtTime(700+a.load*1800+x*3500+boost*2500,t,.06);
+  a.engGain.gain.setTargetAtTime((.3+a.load*.28)*(.85+x*.3)*(a.cut>0?.18:1),t,a.cut>0?.006:.05);
+  a.iBand.frequency.setTargetAtTime(500+x*1800,t,.05);
+  a.iG.gain.setTargetAtTime(a.load*(.02+x*.07),t,.05);
+  // turbo: spools up under throttle, whistles, dumps with a blow-off when you lift
+  const spoolT=boost?1:(gas?clamp(x*1.15,0,1):0);
+  a.spool+=(spoolT-a.spool)*Math.min(1,dt*(spoolT>a.spool?1.6:3.2));
+  a.tOsc.frequency.setTargetAtTime(1400+a.spool*3300,t,.06);
+  a.tOsc2.frequency.setTargetAtTime((1400+a.spool*3300)*1.5,t,.06);
+  a.tBand.frequency.setTargetAtTime(1500+a.spool*3300,t,.06);
+  a.tG.gain.setTargetAtTime(Math.pow(a.spool,1.4)*.07,t,.08);
+  if(a.pg&&!gas){
+    if(a.spool>.35){const v=a.spool;shot('bandpass',3800,3,t,.005,.5*v,.5,a.busTurbo,1500);shot('bandpass',3000,3,t+.14,.005,.22*v,.3,a.busTurbo,1300)}
+    if(r>E.red*.5&&Math.random()<.65)popBurst(t,2+Math.floor(Math.random()*3));
+  }
+  a.pg=gas;
+  // nitrous: solenoid click + injection hiss on start, purge on release
+  if(boost&&!a.pb){
+    shot('highpass',3000,1,t,.001,.7,.02,a.busNitro);
+    thunk(t,140,55,.09,.9,a.busNitro);
+    shot('highpass',2200,.7,t+.03,.04,.8,.75,a.busNitro,5200);
+    thunk(t+.05,95,34,.4,.7,a.busNitro);
+  }else if(!boost&&a.pb){
+    shot('bandpass',5200,2,t,.01,.6,.4,a.busNitro,2400);
+    popBurst(t+.05,2+Math.floor(Math.random()*3));
+  }
+  a.pb=boost;
+  a.nG.gain.setTargetAtTime(boost*.2,t,.05);
+  a.nHp.frequency.setTargetAtTime(1500+boost*1200,t,.05);
+  a.subG.gain.setTargetAtTime(boost*.16,t,.05);
+  a.sub.frequency.setTargetAtTime(46+boost*28,t,.05);
+  // tyres
+  a.sg.gain.setTargetAtTime(screech*.38,t,.05);
+  // user volumes
+  a.busEng.gain.setTargetAtTime(snd.engine,t,.05);a.busTurbo.gain.setTargetAtTime(snd.turbo,t,.05);
+  a.busNitro.gain.setTargetAtTime(snd.nitro,t,.05);a.busTires.gain.setTargetAtTime(snd.tires,t,.05);
+  a.master.gain.setTargetAtTime(live&&!snd.muted?snd.master:0,t,.1);
 }
+function soundTest(){
+  initAudio();if(!audio)return;audio.ctx.resume();audio.testT=3.8;audio.rpm=audio.eng.E.idle;audio.spool=0;
+  if(!audio.testIv)audio.testIv=setInterval(()=>{
+    if(playing)return;
+    if(audio.testT<=0){clearInterval(audio.testIv);audio.testIv=0;return}
+    updateAudio(0,0,0,.05);
+  },50);
+}
+// sound menu
+function buildSnd(){
+  const box=$('sndrows');
+  let h='<h3>ENGINE TYPE</h3><select id="sEng">'+Object.keys(ENGINES).map(k=>`<option value="${k}"${k===snd.engineType?' selected':''}>${ENGINES[k].name}</option>`).join('')+'</select>';
+  const SL=[['master','MASTER VOLUME'],['engine','ENGINE'],['turbo','TURBO + BLOW-OFF'],['nitro','NITROUS'],['tires','TIRE SCREECH']];
+  for(const [k,l] of SL)h+=`<div class="srow"><span>${l}</span><span id="sv_${k}">${Math.round(snd[k]*100)}%</span></div><input type="range" id="s_${k}" min="0" max="1.5" step="0.05" value="${snd[k]}">`;
+  box.innerHTML=h;
+  $('sEng').onchange=e=>{snd.engineType=e.target.value;saveSnd();rebuildEngine();e.target.blur()};
+  for(const [k] of SL)$('s_'+k).oninput=e=>{snd[k]=+e.target.value;$('sv_'+k).textContent=Math.round(snd[k]*100)+'%';saveSnd()};
+}
+$('mMenu').onclick=openPause;$('mCam').onclick=toggleCam;$('mReset').onclick=doReset;$('mSound').onclick=toggleMute;
+$('pResume').onclick=closePause;$('pCam').onclick=toggleCam;$('pLock').onclick=toggleLock;
+$('pReset').onclick=()=>{doReset();closePause()};$('pSound').onclick=toggleMute;
+$('pSet').onclick=()=>{closePause();openSnd()};$('pAdmin').onclick=()=>{closePause();openAdmin()};
+$('pMenu').onclick=()=>{closePause();leaveToMenu()};
+$('gsound').onclick=openSnd;$('sClose').onclick=closeSnd;$('sTest').onclick=soundTest;
+$('sReset').onclick=()=>{const m=snd.muted;Object.assign(snd,SND_DEFAULT,{muted:m});saveSnd();buildSnd();rebuildEngine()};
+$('adminrun').onclick=()=>{runAdminCmd($('admincmd').value);$('admincmd').value=''};
+syncPause();
 
 // ---------------------------------------------------------------- physics
 function wrap(a){return Math.atan2(Math.sin(a),Math.cos(a))}
 function update(dt){
   const D=stats(carI),M=MAPS[mapI];
-  const gas=playing?K('ArrowUp','KeyW'):0,brake=playing?K('ArrowDown','KeyS'):0,hand=playing?K('Space'):0;
-  const nitroWant=playing?K('ShiftLeft','ShiftRight'):0;
-  const steerIn=playing?K('ArrowRight','KeyD')-K('ArrowLeft','KeyA'):0;
+  const gas=playing?(K('ArrowUp','KeyW')||pad.gas>.12?1:0):0,brake=playing?(K('ArrowDown','KeyS')||pad.brake>.12?1:0):0,hand=playing?(K('Space')||pad.hand?1:0):0;
+  const nitroWant=playing?(K('ShiftLeft','ShiftRight')||pad.nitro?1:0):0;
+  const steerIn=playing?clamp(K('ArrowRight','KeyD')-K('ArrowLeft','KeyA')+pad.steer,-1,1):0;
   car.steer+=(steerIn-car.steer)*Math.min(1,dt*(steerIn?7:10));
   const f=[Math.sin(car.yaw),Math.cos(car.yaw)],r=[-Math.cos(car.yaw),Math.sin(car.yaw)];
   let vf=car.vx*f[0]+car.vz*f[1],vl=car.vx*r[0]+car.vz*r[1];
@@ -2063,7 +2299,7 @@ function update(dt){
     q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.vx*=.97;q.vz*=.97;q.size+=dt*.9;
   }
   if(smoke.length>300)smoke.splice(0,smoke.length-300);
-  updateAudio(gas,marking?Math.min(1,speed/15):0,boost);
+  updateAudio(gas,marking?Math.min(1,speed/15):0,boost,dt);
   if(playing)updateCreatures(dt);
 }
 
@@ -2096,8 +2332,8 @@ function camera(dt){
   const f=[Math.sin(car.yaw),0,Math.cos(car.yaw)];
   if(!playing){const a=time*.18+1;return {eye:[car.x+Math.sin(car.yaw+a)*7.2,2.1,car.z+Math.cos(car.yaw+a)*7.2],at:[car.x,.7,car.z],fov:.85,menu:true}}
   const velYaw=car.speed>5?Math.atan2(car.vx,car.vz):car.yaw;
-  const want=car.yaw+wrap(velYaw-car.yaw)*.65;
-  camYaw+=wrap(want-camYaw)*Math.min(1,dt*5);
+  const want=camLock?car.yaw:car.yaw+wrap(velYaw-car.yaw)*.65;   // lock = always straight behind the car
+  camYaw+=wrap(want-camYaw)*Math.min(1,dt*(camLock?16:5));
   const d=[Math.sin(camYaw),0,Math.cos(camYaw)],fov=1.0+Math.min(Math.abs(car.speed)/80,1)*.25;
   if(camMode===2){const y=CARS[carI].roof+.25;return {eye:[car.x+f[0]*.1,y,car.z+f[2]*.1],at:[car.x+f[0]*12,y-.9,car.z+f[2]*12],fov}}
   const dist=camMode?11.5:6.6,h=camMode?5.2:2.35;
@@ -2320,7 +2556,6 @@ function mpHandle(m){
     case 'auth':if(m.ok)net.user=m.user;else mpMsg(m.e);break;
     case 'room':
       if(m.you)net.id=m.you;net.room=m;
-      if(m.started&&!net.started){mpBegin(m);break}
       if(!net.started)mpShow('mplobby');
       drawLobby();break;
     case 'start':mpBegin(m);break;
@@ -2420,7 +2655,7 @@ function frame(now){
 function frameBody(now){
   if(pendingQ){quality=pendingQ;pendingQ=0;resize()}
   const raw=(now-last)/1000;last=now;const dt=clamp(raw,0,.05);time+=dt;
-  if(playing){const n=Math.max(1,Math.ceil(dt/.017));for(let i=0;i<n;i++)update(dt/n);hud()}
+  if(playing){pollPad();const n=Math.max(1,Math.ceil(dt/.017));for(let i=0;i<n;i++)update(dt/n);hud()}
   if(net.on){for(const r of net.remote.values())stepRemote(r,dt);mpTick(now)}
   render(dt);
   if(net.on)updateTags();
