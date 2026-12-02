@@ -2725,20 +2725,22 @@ function mpHandle(m){
       if(m.you)net.id=m.you;net.room=m;
       if(!net.started)mpShow('mplobby');
       drawLobby();break;
-    case 'start':mpBegin(m);break;
+    case 'start':
+      $('mpstart').disabled=false;$('mpstart').textContent='START RACE';
+      mpBegin(m);break;
     case 'st':{
       if(!net.started)break;
       let r=net.remote.get(m.id);
       if(!r){const pl=net.room&&net.room.players.find(p=>p.id===m.id);r={x:m.x,z:m.z,yaw:m.y,roll:0,pitch:0,spin:0,steer:0,slip:0,speed:0,name:pl?pl.name:'Player'};net.remote.set(m.id,r)}
       Object.assign(r,{tx:m.x,tz:m.z,ty:m.y,vx:m.vx,vz:m.vz,speed:m.sp,slip:m.sl,steer:m.sr,sc:m.sc|0,ci:CARS[m.c|0]?m.c|0:0,col:COLORS[m.k|0]?m.k|0:0,t:performance.now()});
       break}
-    case 'hello':mpMsg('Connected to '+m.name);break;
+    case 'hello':if(m.id)net.id=m.id;mpMsg('Connected to '+m.name);break;
     case 'left':net.remote.delete(m.id);break;
     case 'left_room':net.room=null;mpShow('mphome');break;
-    case 'err':mpMsg(m.e);break;
+    case 'err':$('mpstart').disabled=false;$('mpstart').textContent='START RACE';mpMsg(m.e);break;
   }
 }
-$('mpstart').onclick=()=>wsend({t:'start'});
+$('mpstart').onclick=()=>{if(!net.ws||net.ws.readyState!==1){mpMsg('Disconnected from multiplayer server. Reopen Multiplayer and reconnect.');return}if(!net.room||net.room.host!==net.id){mpMsg('Only the group host can start the race.');return}$('mpstart').disabled=true;$('mpstart').textContent='STARTING…';mpMsg('Starting race…');wsend({t:'start'});};
 const grp=m=>connect(()=>{wsend({t:'hi',name:net.name});wsend(m)});
 $('mpgocreate').onclick=()=>{mpMsg('');mpShow('mpformc')};$('mpgojoin').onclick=()=>{mpMsg('');mpShow('mpformj')};
 $('mpdoc').onclick=()=>{const c=$('mpccode').value.trim(),w=$('mpcpass').value;

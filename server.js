@@ -455,7 +455,14 @@ async function handleMsg(client, m) {
       const slot = room.players.length;
       room.players.push({ id: client.id, name: client.name, slot });
       client.roomCode = code;
-      broadcastRoom(room, roomPublic(room));
+      // Give the joining player their own connection id in the room snapshot.
+      send(client.ws, roomPublic(room, client.id));
+      // Existing players receive the updated roster, each with their own id.
+      for (const p of room.players) {
+        if (p.id === client.id) continue;
+        const peer = clients.get(p.id);
+        if (peer) send(peer.ws, roomPublic(room, p.id));
+      }
       break;
     }
     case 'leave': {
@@ -472,11 +479,17 @@ async function handleMsg(client, m) {
     }
     case 'start': {
       const room = rooms.get(client.roomCode);
-      if (!room || room.host !== client.id) throw new Error('Only host can start');
+      if (!room) throw new Error('You are not in a group');
+      if (room.host !== client.id) throw new Error('Only the group host can start the race');
+      if (room.started) throw new Error('Race has already started');
       room.started = true;
-      // send full start snapshot to everyone
-      const payload = { t: 'start', ...roomPublic(room) };
-      broadcastRoom(room, payload);
+      // Send a personalized snapshot to every player. This ensures every client
+      // knows its own server id and spawn slot before the race begins.
+      for (const p of room.players) {
+        const peer = clients.get(p.id);
+        if (peer) send(peer.ws, { t: 'start', ...roomPublic(room, p.id) });
+      }
+      console.log(`[multiplayer] race started: ${room.code} (${room.players.length} players)`);
       break;
     }
     case 'st': {
