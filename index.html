@@ -415,13 +415,13 @@ const CARS = [
   {name:'Overland', info:'Adventure wagon. Tall but tunable.', w:1.02,len:4.82,top:50,accel:13,grip:20,drift:9,turn:2.0,roof:1.68,cab:[-1.9,.9],hood:.98,deck:.98,wing:0,lift:.1,cat:'neutral'},
   {name:'Brawler', info:'Beater coupe. Soft feel, big fun.', w:.91,len:4.38,top:53,accel:14,grip:21,drift:11,turn:2.3,roof:1.32,cab:[-1.18,.68],hood:.80,deck:.90,wing:0,cat:'neutral'}
 ];
-// Keep the starter car, one existing drift car and the existing Formula-style track car.
-// Add the requested road cars using the game's procedural vehicle builder.
+// Road-car lineup: remove the open-wheel Formula car and add three road-going drift cars.
+// These use the game's procedural coupe builder and retain its existing handling/upgrades.
 CARS.splice(0,CARS.length,
-  CARS[0], CARS[1], {...CARS[8],name:'Formula 1 Apex'},
-  {name:'Modded Nissan Skyline R34',info:'Modified R34 street build with wide stance and performance setup.',w:.96,len:4.60,top:78,accel:24,grip:31,drift:13,turn:2.45,roof:1.25,cab:[-1.10,.76],hood:.72,deck:.88,wing:2,cat:'drift'},
-  {name:'Toyota HiAce (Stock)',info:'Standard, unmodified Toyota HiAce van.',w:1.08,len:5.20,top:48,accel:13,grip:22,drift:7,turn:1.85,roof:1.92,cab:[-2.05,1.12],hood:1.10,deck:1.02,wing:0,cat:'neutral'},
-  {name:'Acura NSX 1990',info:'Classic first-generation Acura NSX sports car.',w:.94,len:4.42,top:72,accel:22,grip:30,drift:11,turn:2.55,roof:1.10,cab:[-.78,.98],hood:.58,deck:.82,wing:0,cat:'track'}
+  CARS[0], CARS[1],
+  {name:'Nissan GT-R R35',info:'Modern AWD-inspired sports coupe with a wide stance and high power.',w:1.02,len:4.72,top:82,accel:27,grip:33,drift:12,turn:2.48,roof:1.22,cab:[-1.02,.82],hood:.76,deck:.90,wing:2,cat:'drift',style:'gtr'},
+  {name:'Nissan Silvia S15',info:'Lightweight Japanese drift coupe with a responsive rear end.',w:.92,len:4.45,top:68,accel:21,grip:26,drift:16,turn:2.72,roof:1.20,cab:[-1.12,.78],hood:.70,deck:.86,wing:1,cat:'drift',style:'silvia'},
+  {name:'BMW M3 E46',info:'Balanced rear-wheel-drive coupe built for smooth, controlled slides.',w:.98,len:4.50,top:73,accel:23,grip:29,drift:14,turn:2.58,roof:1.24,cab:[-1.08,.80],hood:.78,deck:.90,wing:1,cat:'drift',style:'m3'}
 );
 
 const COLORS = [
@@ -679,6 +679,29 @@ function buildCar(d){
     const y=d.deck+(d.wing===2?.22:.3);
     m.box(0,y,-L+.2,W*1.85,.05,.36,d.wing===2?dark:paint,d.wing===2?8:1);
     for(const s of [-1,1]){m.box(s*W*.6,(y+d.deck)/2,-L+.22,.06,y-d.deck+.04,.12,dark,8);m.box(s*W*.93,y,-L+.2,.03,.18,.42,dark,8)}
+  }
+  // Small model-specific fascia/hood cues help distinguish the three road-car variants.
+  if(d.style==='gtr'){
+    m.box(0,nose-.20,L+.055,W*.62,.22,.045,dark,8); // broad GT-R-style centre intake
+    for(const side of [-1,1]){
+      m.box(side*W*.72,nose-.08,L+.045,W*.30,.12,.035,dark,8);
+      m.box(side*W*.72,nose-.08,L+.068,W*.22,.045,.018,[5.8,6.2,7],4);
+    }
+    m.box(0,d.hood+.035,L*.38,W*.48,.025,.42,paint,1); // raised power bulge
+  }else if(d.style==='silvia'){
+    m.box(0,base+.12,L+.08,W*1.75,.10,.30,dark,8); // low drift front lip
+    for(const side of [-1,1]){
+      m.box(side*W*.72,base+.20,L-.12,.22,.12,.16,dark,8);
+      m.box(side*W*.82,belt-.10,-.05,.06,.12,1.35,dark,8); // side skirt
+    }
+    m.box(0,d.deck+.12,-L+.18,W*1.55,.045,.20,paint,1); // compact rear spoiler
+  }else if(d.style==='m3'){
+    for(const side of [-1,1]){
+      m.box(side*W*.16,nose-.18,L+.052,W*.20,.20,.045,dark,8); // twin kidney grille
+      m.box(side*W*.57,nose-.10,L+.05,W*.30,.14,.035,[.006,.007,.009],8);
+      m.box(side*W*.57,nose-.10,L+.073,W*.23,.06,.018,[6.0,6.2,6.5],4);
+      m.box(side*W*.56,d.hood+.025,L*.30,.12,.025,.50,dark,8); // subtle hood vent
+    }
   }
   if(truck){ for(const s of [-1,1]) m.box(s*W*.9,belt+.12,-L*.55,.1,.2,L*.8,paint,1); m.box(0,belt+.12,-L+.08,W*1.85,.2,.1,paint,1) }
   if(isF1){
@@ -1359,6 +1382,7 @@ const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localSto
 
 // ---------------------------------------------------------------- saved progress and shop
 const SAVE_KEY='drift-king-save';
+let activeSaveKey=SAVE_KEY;
 const UPGRADES=[['engine','Engine'],['tyres','Tyres'],['nitro','Nitro']];
 const UP_COST=[2000,4000,7000,11000,16000];
 const save={points:0,total:0,bestDrift:0,cars:[0],colors:[0,1,4],maps:[0],up:{},best:{},lap:{},sel:{car:0,color:0,map:0}};
@@ -1370,7 +1394,23 @@ save.maps=(save.maps||[0]).filter(i=>MAPS[i]).map(i=>i|0); if(!save.maps.length)
 save.colors=(save.colors||[0,1,4]).filter(i=>COLORS[i]).map(i=>i|0); if(!save.colors.length)save.colors=[0,1,4];
 if(!save.sel||typeof save.sel!=='object')save.sel={car:0,color:0,map:0};
 if(save.mv!==3){save.cars=[0,1,2];save.maps=[0];save.best={};save.lap={};save.sel={car:0,color:0,map:0};save.mv=3}   // map list changed: old map numbers no longer match
-const persist=()=>{store(SAVE_KEY,JSON.stringify(save));if(typeof queueCloudSave==='function')queueCloudSave();if(typeof refreshCash==='function')refreshCash()};
+const persist=()=>{store(activeSaveKey,JSON.stringify(save));if(typeof queueCloudSave==='function')queueCloudSave();if(typeof refreshCash==='function')refreshCash()};
+function activateBrowserSave(name){
+  const key=SAVE_KEY+':'+encodeURIComponent(String(name||'').toLowerCase());
+  let raw=store(key);
+  // Move the old shared browser save to the first offline account that signs in.
+  if(!raw){raw=store(SAVE_KEY);if(raw)store(key,raw)}
+  activeSaveKey=key;
+  const fresh={points:0,total:0,bestDrift:0,cars:[0],colors:[0,1,4],maps:[0],up:{},best:{},lap:{},sel:{car:0,color:0,map:0},mv:3};
+  try{Object.keys(save).forEach(k=>delete save[k]);Object.assign(save,fresh,raw?JSON.parse(raw):{})}catch(e){Object.keys(save).forEach(k=>delete save[k]);Object.assign(save,fresh)}
+  save.cars=(save.cars||[0]).filter(i=>CARS[i]).map(i=>i|0);if(!save.cars.length)save.cars=[0];
+  save.maps=(save.maps||[0]).filter(i=>MAPS[i]).map(i=>i|0);if(!save.maps.length)save.maps=[0];
+  save.colors=(save.colors||[0,1,4]).filter(i=>COLORS[i]).map(i=>i|0);if(!save.colors.length)save.colors=[0];
+  if(!save.sel||typeof save.sel!=='object')save.sel={car:0,color:0,map:0};
+  carI=owns('cars',save.sel.car)&&CARS[save.sel.car]?save.sel.car|0:0;
+  mapI=owns('maps',save.sel.map)&&MAPS[save.sel.map]?save.sel.map|0:0;
+  colI=owns('colors',save.sel.color)&&COLORS[save.sel.color]?save.sel.color|0:0;
+}
 // stronger cars cost more
 const power=c=>c.top+c.accel*2+c.grip;
 const ranked=CARS.map((c,i)=>i).slice(1).sort((a,b)=>power(CARS[a])-power(CARS[b]));
@@ -2758,6 +2798,7 @@ $('wgo').onclick=async()=>{
   if(!res.ok){$('wmsg').textContent=res.e;return}
   const nm=res.key||v;
   net.name=nm;store('drift-king-name',nm);store('drift-king-session',nm);
+  activateBrowserSave(nm);
   applyAccountUnlocks();
   $('wmsg').textContent=res.new?(res.role==='owner'?'Account created — you are OWNER':'Account created'):('Logged in as '+res.role);
   setTimeout(goHome,res.new?400:0);
@@ -3035,7 +3076,7 @@ net.name=store('drift-king-session')||store('drift-king-name')||'';
       } else store('drift-king-google','');
     }catch(e){}
   }
-  if(net.name&&accounts.users[net.name]&&!isBanned(net.name)){applyAccountUnlocks();goHome()}
+  if(net.name&&accounts.users[net.name]&&!isBanned(net.name)){activateBrowserSave(net.name);applyAccountUnlocks();goHome()}
   else{net.name='';goWelcome();
     // wait for GIS script
     let n=0; const wait=()=>{if(window.google&&google.accounts)renderGoogleButton();else if(n++<40)setTimeout(wait,100);else renderGoogleButton()};
