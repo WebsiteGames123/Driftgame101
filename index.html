@@ -117,10 +117,11 @@
   #wcheck{min-height:20px;margin-top:6px;font-weight:700;font-size:14px}
   #wcheck.ok{color:#4cd964}#wcheck.bad{color:#ff6b5e}#wcheck.mid{color:#ffffffaa}
   .wtabs{display:flex;gap:8px;margin:12px 0 4px}.wtabs button{flex:1;min-height:44px}
-  #mbar{position:absolute;display:none;gap:6px;pointer-events:auto;top:116px;right:10px;flex-direction:column;z-index:6}
+  #mbar{position:absolute;display:flex;gap:6px;pointer-events:auto;top:12px;right:164px;flex-direction:row;z-index:6}
   #mbar button{min-width:46px;height:40px;padding:0 8px;background:#000b;border:2px solid #fff5;border-radius:12px;font:700 12px system-ui,sans-serif;touch-action:manipulation}
-  @media (pointer:coarse){#mbar{display:flex}#admin{inset:calc(8px + env(safe-area-inset-top,0px)) 12px auto 12px!important}}
+  @media (pointer:coarse){#mbar{top:116px;right:10px;flex-direction:column}#admin{inset:calc(8px + env(safe-area-inset-top,0px)) 12px auto 12px!important}}
   @media (pointer:coarse) and (max-height:500px){#mbar{flex-direction:row;top:8px;right:auto;left:50%;transform:translateX(-50%)}}
+  @media (max-width:760px) and (pointer:fine){#mbar{right:10px;top:116px;flex-direction:column}}
   #pause,#sndpanel{position:fixed;inset:0;z-index:50;display:flex;overflow:auto;padding:16px;background:#05070bf4;touch-action:pan-y}
   #pause{z-index:45}
   .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
@@ -229,9 +230,9 @@
   <canvas id="map" width="280" height="280"></canvas>
   <div id="lapbar" class="hidden"><div id="lapno"></div><div id="watch">00:00.000</div><div id="pos"></div></div><div id="laplist" class="hidden"></div><div id="cd" class="hidden"></div>
 
-  <div id="nitrobar"><div id="nitrofill"></div></div>
+  <div id="nitrobar" aria-label="Nitrous charge"><div id="nitrofill"></div></div>
   <div id="help">W/↑ gas · S/↓ brake · A D/← → steer · SPACE handbrake · SHIFT nitro · C camera · L cam lock · R reset · M sound · O sound settings · ` admin · ESC menu · gamepad supported</div>
-  <div id="mbar"><button id="mMenu" aria-label="Menu">☰ MENU</button><button id="mCam">📷 CAM</button><button id="mReset">↺ RESET</button><button id="mSound">🔊</button></div>
+  <div id="mbar"><button id="mHome" aria-label="Home">⌂ HOME</button><button id="mMode" aria-label="Driving mode">MODE: DRIFT</button><button id="mCam" aria-label="Camera">📷 CAM</button><button id="mReset" aria-label="Reset car">↺ RESET</button><button id="mSound" aria-label="Toggle sound">🔊</button><button id="mMenu" aria-label="Menu">☰ MENU</button></div>
 </div>
 <div id="pause" class="hidden"><div class="panel" style="margin:auto">
   <h1 style="font-size:30px">PAUSE MENU</h1>
@@ -419,9 +420,9 @@ const CARS = [
 // These use the game's procedural coupe builder and retain its existing handling/upgrades.
 CARS.splice(0,CARS.length,
   CARS[0], CARS[1],
-  {name:'Nissan GT-R R35',info:'Modern AWD-inspired sports coupe with a wide stance and high power.',w:1.02,len:4.72,top:82,accel:27,grip:33,drift:12,turn:2.48,roof:1.22,cab:[-1.02,.82],hood:.76,deck:.90,wing:2,cat:'drift',style:'gtr'},
-  {name:'Nissan Silvia S15',info:'Lightweight Japanese drift coupe with a responsive rear end.',w:.92,len:4.45,top:68,accel:21,grip:26,drift:16,turn:2.72,roof:1.20,cab:[-1.12,.78],hood:.70,deck:.86,wing:1,cat:'drift',style:'silvia'},
-  {name:'BMW M3 E46',info:'Balanced rear-wheel-drive coupe built for smooth, controlled slides.',w:.98,len:4.50,top:73,accel:23,grip:29,drift:14,turn:2.58,roof:1.24,cab:[-1.08,.80],hood:.78,deck:.90,wing:1,cat:'drift',style:'m3'}
+  {name:'Venom Speed',info:'Modern high-power street coupe with a wide stance.',w:1.02,len:4.72,top:82,accel:27,grip:33,drift:12,turn:2.48,roof:1.22,cab:[-1.02,.82],hood:.76,deck:.90,wing:2,cat:'drift',style:'gtr'},
+  {name:'Kaido S15',info:'Lightweight drift coupe with a responsive rear end.',w:.92,len:4.45,top:68,accel:21,grip:26,drift:16,turn:2.72,roof:1.20,cab:[-1.12,.78],hood:.70,deck:.86,wing:1,cat:'drift',style:'silvia'},
+  {name:'Apex M3',info:'Balanced performance coupe built for smooth, controlled slides.',w:.98,len:4.50,top:73,accel:23,grip:29,drift:14,turn:2.58,roof:1.24,cab:[-1.08,.80],hood:.78,deck:.90,wing:1,cat:'drift',style:'m3'}
 );
 
 const COLORS = [
@@ -1376,9 +1377,11 @@ let lastVP=ident();
 let carI=0,colI=0,mapI=0,track,world,carMesh,wheelMesh,caliperMesh,carGeo,cubeDirty=true,playing=false,camMode=0;
 const car={x:0,z:0,vx:0,vz:0,yaw:0,rate:0,steer:0,spin:0,idx:0,slip:0,speed:0,roll:0,pitch:0};
 let score=0,combo=0,comboTime=0,grace=0,mult=1,best=0,note='',noteT=0,brakeLight=0,braking=0;
-let nitro=0,nitroOn=0,nitroFlash=0;
+let nitro=0,nitroOn=0,nitroFlash=0,nitroDelay=0;
 let smoke=[],skidHead=0,lastSkid=null,camPos=[0,5,-10],camYaw=0,time=0;
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+let handlingMode=store('drift-king-handling-mode')||'drift';
+if(!['drift','track','neutral'].includes(handlingMode))handlingMode='drift';
 
 // ---------------------------------------------------------------- saved progress and shop
 const SAVE_KEY='drift-king-save';
@@ -1422,10 +1425,14 @@ const price={
 const owns=(kind,i)=>save[kind].includes(i);
 const levels=i=>save.up[i]||(save.up[i]={engine:0,tyres:0,nitro:0});
 function stats(i){
-  const c=CARS[i],u=levels(i);
-  // track cars: much more grip, and the "drift" value (grip left once sliding) stays close to full grip, so they stay planted
-  const trk=c.cat==='track',grip=c.grip*(1+.05*u.tyres)*(trk?1.4:1);
-  return {...c,accel:c.accel*(1+.07*u.engine),top:c.top*(1+.03*u.engine),grip,drift:trk?Math.max(c.drift,grip*.92):c.drift,trk,turn:c.turn*(1+.02*u.tyres)*(trk?.72:1)};
+  const c=CARS[i],u=levels(i),tyre=1+.05*u.tyres;
+  // The selected handling preset overrides the car's default category.
+  // Track uses a planted 40-grip baseline; Drift keeps the current car tuning;
+  // Neutral sits between the two with a small, predictable grip increase.
+  const trk=handlingMode==='track';
+  const grip=handlingMode==='track'?40*tyre:handlingMode==='neutral'?Math.max(c.grip,c.drift)*1.10*tyre:c.grip*tyre;
+  const drift=handlingMode==='track'?40*tyre:handlingMode==='neutral'?c.drift*1.10*tyre:c.drift;
+  return {...c,accel:c.accel*(1+.07*u.engine),top:c.top*(1+.03*u.engine),grip,drift,trk,turn:c.turn*(1+.02*u.tyres)*(trk?.82:1)};
 }
 // points are banked to the wallet the moment a drift is completed
 function bank(){
@@ -2080,7 +2087,7 @@ function loadCar(){
 }
 function resetCar(i){
   const p=track[i];Object.assign(car,{x:p.x,z:p.z,vx:0,vz:0,yaw:Math.atan2(p.tx,p.tz),rate:0,steer:0,idx:i,slip:0,speed:0,roll:0,pitch:0});
-  camYaw=car.yaw;combo=0;mult=1;comboTime=0;smoke=[];lastSkid=null;nitro=0;nitroOn=0;
+  camYaw=car.yaw;combo=0;mult=1;comboTime=0;smoke=[];lastSkid=null;nitro=0;nitroOn=0;nitroDelay=0;
 }
 
 // ---------------------------------------------------------------- input and sound
@@ -2098,11 +2105,15 @@ const adminOpen=()=>!$('admin').classList.contains('hidden');
 const panelOpen=id=>!$(id).classList.contains('hidden');
 const toast=t=>{note=t;noteT=1.2};
 const CAMN=['CHASE','FAR','HOOD'];
+const MODE_NAMES={drift:'DRIFT',track:'TRACK',neutral:'NEUTRAL'};
+function syncModeButton(){const b=$('mMode');if(b)b.textContent='MODE: '+MODE_NAMES[handlingMode];}
+function cycleHandlingMode(){const modes=['drift','track','neutral'];handlingMode=modes[(modes.indexOf(handlingMode)+1)%modes.length];store('drift-king-handling-mode',handlingMode);syncModeButton();toast('HANDLING: '+MODE_NAMES[handlingMode]);} 
 function syncPause(){
   $('pCam').textContent='📷 CAMERA: '+CAMN[camMode];
   $('pLock').textContent='🔒 CAM LOCK: '+(camLock?'ON':'OFF');
   $('pSound').textContent=snd.muted?'🔇 SOUND: OFF':'🔊 SOUND: ON';
   $('mSound').textContent=snd.muted?'🔇':'🔊';
+  syncModeButton();
 }
 function toggleCam(){camMode=(camMode+1)%3;toast('CAMERA: '+CAMN[camMode]);syncPause()}
 function toggleLock(){camLock=!camLock;store('drift-king-camlock',camLock?'1':'0');toast('CAMERA LOCK: '+(camLock?'ON':'OFF'));syncPause()}
@@ -2360,8 +2371,8 @@ function update(dt){
   const before=vf;
   // nitro: hold Shift / N2O while charged
   nitroOn=nitroWant&&nitro>0.02?1:0;
-  if(nitroOn){nitro=Math.max(0,nitro-dt*.38*(1-.1*levels(carI).nitro));nitroFlash=1}
-  else nitroFlash=Math.max(0,nitroFlash-dt*3);
+  if(nitroOn){nitro=Math.max(0,nitro-dt*.38*(1-.1*levels(carI).nitro));nitroDelay=5;nitroFlash=1}
+  else{nitroFlash=Math.max(0,nitroFlash-dt*3);if(nitroDelay>0)nitroDelay=Math.max(0,nitroDelay-dt);else nitro=Math.min(1,nitro+dt*.22*(1+.12*levels(carI).nitro));}
   const boost=nitroOn?1:0;
   const topLimit=D.top*(boost?1.18:1);
   if(gas&&vf<topLimit)vf+=D.accel*(1-Math.pow(Math.max(vf,0)/topLimit,2))*dt*(hand?.25:1)*(boost?1.4:1);
@@ -2423,7 +2434,6 @@ function update(dt){
   const deg=Math.abs(car.slip)*180/Math.PI,drifting=deg>13&&car.speed>8;
   if(drifting){
     comboTime+=dt;grace=1.1;mult=Math.min(8,1+Math.floor(comboTime/2));combo+=car.speed*Math.min(deg,60)*dt*.12*mult;
-    if(!nitroOn)nitro=Math.min(1,nitro+dt*(.18+Math.min(deg,50)*.004)*(1+.12*levels(carI).nitro)); // charge while drifting
   }
   else if(combo>0){grace-=dt;if(grace<=0)bank()}
   noteT-=dt;brakeLight=braking;
@@ -2590,7 +2600,7 @@ function hud(){
   const kmh=Math.round(Math.abs(car.speed)*3.6),gear=car.speed<-.5?'R':Math.min(5,1+Math.floor(Math.abs(car.speed)/13));
   setHTML('speed',`${kmh}<small>KM/H · GEAR ${gear}${nitroOn?' · NITRO':''}</small>`);
   const fill=$('nitrofill');
-  if(fill){fill.style.width=(nitro*100)+'%';fill.style.opacity=nitroOn?.95:.75+nitro*.25}
+  if(fill){fill.style.width=(nitro*100)+'%';fill.style.opacity=nitroOn?.95:.75+nitro*.25;fill.parentElement.title=nitroDelay>0?'Nitrous recharging in '+nitroDelay.toFixed(1)+'s':'Nitrous charge'}
   mini.clearRect(0,0,280,280);mini.drawImage(miniBase,0,0);
   // Player marker and live multiplayer markers are drawn over the static track layout.
   mini.fillStyle='#ff3b30';mini.beginPath();mini.arc(...mp(car.x,car.z),7,0,Math.PI*2);mini.fill();
@@ -2618,7 +2628,7 @@ function showMenu(on){
 carI=(owns('cars',save.sel.car)&&CARS[save.sel.car])?save.sel.car|0:0;mapI=(owns('maps',save.sel.map)&&MAPS[save.sel.map])?save.sel.map|0:0;colI=(owns('colors',save.sel.color)&&COLORS[save.sel.color])?save.sel.color|0:0;
 loadCar();loadMap();
 refreshShop();
-$('mMenu').onclick=openPause;$('mCam').onclick=toggleCam;$('mReset').onclick=doReset;$('mSound').onclick=toggleMute;
+$('mHome').onclick=leaveToMenu;$('mMode').onclick=cycleHandlingMode;$('mMenu').onclick=openPause;$('mCam').onclick=toggleCam;$('mReset').onclick=doReset;$('mSound').onclick=toggleMute;
 $('pResume').onclick=closePause;$('pCam').onclick=toggleCam;$('pLock').onclick=toggleLock;
 $('pReset').onclick=()=>{doReset();closePause()};$('pSound').onclick=toggleMute;
 $('pSet').onclick=()=>{closePause();openSnd()};$('pAdmin').onclick=()=>{closePause();openAdmin()};
