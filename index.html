@@ -283,10 +283,10 @@ const CARS = [
   {name:'Pulse EV', info:'Electric drift special. Torque-vector feel.', w:.92,len:4.28,top:68,accel:25,grip:27,drift:12,turn:2.5,roof:1.28,cab:[-1.18,.68],hood:.76,deck:.88,wing:0,cat:'neutral'},
   {name:'Dune Truck', info:'Tall pickup. Loose, heavy and playful.', w:1.00,len:4.92,top:48,accel:13,grip:18,drift:10,turn:2.05,roof:1.78,cab:[-.32,1.02],hood:1.06,deck:.96,wing:0,lift:.14,cat:'neutral'},
   {name:'Outlaw 4x4', info:'Lifted off-roader. Bouncy and wild.', w:1.05,len:4.82,top:46,accel:12,grip:17,drift:10,turn:2.0,roof:1.88,cab:[-.28,.98],hood:1.08,deck:.98,wing:0,lift:.18,cat:'neutral'},
-  {name:'Cargo King', info:'Work van gone rogue. Surprisingly sideways.', w:1.08,len:5.15,top:44,accel:11,grip:16,drift:9,turn:1.85,roof:1.92,cab:[.18,1.15],hood:1.12,deck:1.02,wing:0,lift:.1,cat:'neutral'},
-  {name:'Titan SUV', info:'Big luxury SUV. Heavy but stable.', w:1.10,len:4.98,top:52,accel:14,grip:21,drift:7,turn:1.8,roof:1.82,cab:[-.18,1.12],hood:1.02,deck:.98,wing:0,lift:.12,cat:'neutral'},
+  {name:'Cargo King', info:'Work van gone rogue. Surprisingly sideways.', w:1.08,len:5.15,top:44,accel:11,grip:16,drift:9,turn:1.85,roof:1.92,cab:[-2.15,1.1],hood:1.12,deck:1.02,wing:0,lift:.1,cat:'neutral'},
+  {name:'Titan SUV', info:'Big luxury SUV. Heavy but stable.', w:1.10,len:4.98,top:52,accel:14,grip:21,drift:7,turn:1.8,roof:1.82,cab:[-1.75,1.05],hood:1.02,deck:.98,wing:0,lift:.12,cat:'neutral'},
   {name:'Mammoth', info:'Huge diesel pickup. Momentum is everything.', w:1.12,len:5.35,top:45,accel:11,grip:16,drift:7,turn:1.7,roof:1.92,cab:[-.12,1.18],hood:1.12,deck:1.04,wing:0,lift:.16,cat:'neutral'},
-  {name:'Kombi Drift', info:'Van life meets sideways. High centre of gravity.', w:1.05,len:4.58,top:40,accel:10,grip:15,drift:10,turn:2.0,roof:1.98,cab:[.08,1.08],hood:1.18,deck:1.08,wing:0,lift:.08,cat:'neutral'},
+  {name:'Kombi Drift', info:'Van life meets sideways. High centre of gravity.', w:1.05,len:4.58,top:40,accel:10,grip:15,drift:10,turn:2.0,roof:1.98,cab:[-1.9,.95],hood:1.18,deck:1.08,wing:0,lift:.08,cat:'neutral'},
   {name:'Eclipse', info:'Sleeper sedan. Looks stock, slides harder than it looks.', w:.94,len:4.68,top:57,accel:15,grip:22,drift:11,turn:2.2,roof:1.36,cab:[-1.22,.52],hood:.86,deck:.94,wing:0,cat:'neutral'},
   {name:'Ironclad', info:'Armored muscle. Heavy and planted.', w:1.06,len:4.98,top:56,accel:15,grip:23,drift:8,turn:1.9,roof:1.38,cab:[-1.28,.42],hood:.94,deck:.96,wing:0,cat:'neutral'},
   {name:'Shogun', info:'Widebody interceptor. Serious presence.', w:.98,len:4.68,top:66,accel:18,grip:26,drift:11,turn:2.3,roof:1.22,cab:[-1.02,.82],hood:.70,deck:.88,wing:1,cat:'neutral'},
@@ -295,7 +295,7 @@ const CARS = [
   {name:'Zephyr', info:'Open-top speedster. Wind-in-your-face driving.', w:.85,len:3.92,top:58,accel:16,grip:24,drift:12,turn:2.75,roof:1.02,cab:[-1.42,.52],hood:.66,deck:.80,wing:0,cat:'neutral'},
   {name:'Firefly', info:'Micro roadster. Featherweight chaos.', w:.76,len:3.48,top:46,accel:12,grip:22,drift:14,turn:3.1,roof:1.18,cab:[-1.52,.48],hood:.72,deck:.86,wing:0,cat:'drift'},
   {name:'Lotusling (track)', info:'Ultra-light track car. No excess weight.', w:.80,len:3.78,top:58,accel:16,grip:30,drift:12,turn:2.95,roof:1.10,cab:[-1.32,.68],hood:.60,deck:.80,wing:1,cat:'track'},
-  {name:'Overland', info:'Adventure wagon. Tall but tunable.', w:1.02,len:4.82,top:50,accel:13,grip:20,drift:9,turn:2.0,roof:1.68,cab:[-.38,.98],hood:.98,deck:.98,wing:0,lift:.1,cat:'neutral'},
+  {name:'Overland', info:'Adventure wagon. Tall but tunable.', w:1.02,len:4.82,top:50,accel:13,grip:20,drift:9,turn:2.0,roof:1.68,cab:[-1.9,.9],hood:.98,deck:.98,wing:0,lift:.1,cat:'neutral'},
   {name:'Brawler', info:'Beater coupe. Soft feel, big fun.', w:.91,len:4.38,top:53,accel:14,grip:21,drift:11,turn:2.3,roof:1.32,cab:[-1.18,.68],hood:.80,deck:.90,wing:0,cat:'neutral'}
 ];
 const COLORS = [
@@ -406,11 +406,12 @@ function setLook(u,ci,col){const L=carLook(ci),p=hex(COLORS[col][1]),lum=.2126*p
   const acc=hex((lum>.2?ACC_DARK:ACC_LIGHT)[ci%3]);
   gl.uniform4f(u.uLook,L.fin,L.liv,0,L.roof);gl.uniform3fv(u.uAcc,acc);gl.uniform1f(u.uQ,gfx)}
 function buildCar(d){
+  const GQ=Math.max(gfx,3);   // car bodies always get high detail so they never look blocky, even on Low Poly
   // resolution scales with graphics quality (0..4)
-  const ST=[44,72,180,240,340][gfx]|0;
-  const ringSub=[1,2,4,5,6][gfx]|0;
-  const cabRes=[24,36,90,120,160][gfx]|0;
-  const archSeg=[8,12,20,24,28][gfx]|0;
+  const ST=[44,72,180,240,340][GQ]|0;
+  const ringSub=[1,2,4,5,6][GQ]|0;
+  const cabRes=[24,36,90,120,160][GQ]|0;
+  const archSeg=[8,12,20,24,28][GQ]|0;
   const isF1=!!d.f1;
   // slightly longer wheelbase, lower ride for a less toy-like stance
   const m=new Mesh(),L=d.len/2,W=d.w*(isF1?.92:1),lift=d.lift||0,base=(isF1?.18:.22)+lift,axF=L*(isF1?.72:.69),axR=-L*(isF1?.68:.65);
@@ -439,9 +440,9 @@ function buildCar(d){
     yb=Math.min(yb,top-.08);
     const mid=yb+(top-yb)*.5;
     // multi-point cross-section: underbody → rocker → shoulder → roof crown
-    const half=gfx>=3
+    const half=GQ>=3
       ?[[0,yb],[w*.4,yb],[w*.65,yb+.005],[w*.82,yb+.015],[w*.93,yb+.035],[w*.99,yb+.09],[w,mid-.02],[w,mid+.02],[w*.995,top-.16],[w*.97,top-.08],[w*.92,top-.03],[w*.82,top-.005],[w*.65,top+.015],[w*.4,top+.03],[w*.18,top+.045],[0,top+.055]]
-      :gfx>=2
+      :GQ>=2
       ?[[0,yb],[w*.55,yb],[w*.82,yb+.01],[w*.94,yb+.03],[w*.995,yb+.08],[w,mid],[w*.995,top-.14],[w*.96,top-.06],[w*.88,top-.02],[w*.7,top+.01],[w*.4,top+.03],[w*.15,top+.045],[0,top+.05]]
       :[[0,yb],[w*.78,yb],[w*.94,yb+.025],[w*.995,yb+.07],[w,mid],[w*.99,top-.12],[w*.92,top-.04],[w*.72,top+.01],[w*.42,top+.03],[0,top+.05]];
     const ring=half.concat(half.slice(0,-1).reverse().map(([x,y])=>[-x,y]));
@@ -454,8 +455,9 @@ function buildCar(d){
     for(let j=0;j<row.length-1;j++){const a=[0,cy,z],b=row[j],c=row[j+1];dir>0?m.tri(a,b,c,paint,1):m.tri(a,c,b,paint,1)}
   }
   // cabin glass + pillars
-  const truck=d.lift, rear=truck?.10:(d.roof>1.4?.18:.62), front=d.roof<1.2?.88:.52;
-  const cab=[[c0,W*.81,belt-.025],[c0+rear,W*.83,d.roof-.025],[c0+rear+.28,W*.85,d.roof+.01],[c1-front-.08,W*.85,d.roof],[c1-front+.1,W*.84,d.roof-.05],[c1+.14,W*.87,belt-.025]];
+  const truck=d.lift&&c0>-.8, rear=truck?.10:(d.roof>1.4?.18:(d.roof<1.2?.85:.7)), front=d.roof<1.2?1.05:(d.roof<1.4?.78:.52);
+  const gw=d.lift||d.roof>1.4?.9:.84;   // greenhouse is narrower than the body (tumblehome), vans and SUVs a bit wider
+  const cab=[[c0,W*.81*gw,belt-.025],[c0+rear,W*.83*gw,d.roof-.025],[c0+rear+.28,W*.85*gw,d.roof+.01],[c1-front-.08,W*.85*gw,d.roof],[c1-front+.1,W*.84*gw,d.roof-.05],[c1+.14,W*.87*gw,belt-.025]];
   const green=[],zs=[];
   for(let i=0;i<=cabRes;i++){
     const z=c0+i/cabRes*(c1+.14-c0),[w,top]=curveKeys(cab,z),b=belt-.05,t=Math.max(top,b+.025),h=t-b;
@@ -483,19 +485,19 @@ function buildCar(d){
   // front splitter / rear diffuser
   m.box(0,base+.03,L-.12,W*1.7,.09,.34,dark,8);
   m.box(0,base+.07,-L+.1,W*1.65,.16,.28,dark,8);
-  if(gfx>=2){ // extra diffuser fins
+  if(GQ>=2){ // extra diffuser fins
     for(const s of [-.45,-.15,.15,.45]) m.box(s*W*.9,base+.05,-L+.02,.04,.12,.22,dark,8);
   }
   // grille
   m.box(0,nose-.18,L+.005,W*.9,.18,.04,dark,8);
   for(let k=-1;k<=1;k++) m.box(0,nose-.18+k*.055,L+.03,W*.86,.012,.01,chrome,3);
-  if(gfx>=2){ // mesh grille bars
+  if(GQ>=2){ // mesh grille bars
     for(let k=-3;k<=3;k++) m.box(k*W*.1,nose-.18,L+.04,.02,.14,.008,chrome,3);
   }
   for(const s of [-1,1]){
     // headlights — projector stacks
     m.box(s*W*.52,nose-.10,L-.008,W*.40,.15,.08,[.006,.007,.009],2,s*.10);
-    const lampN=gfx>=2?5:3;
+    const lampN=GQ>=2?5:3;
     for(let li=0;li<lampN;li++){
       const o=(-.1+(li/(lampN-1||1))*.2);
       const x=s*(W*.52+o*0.85),zz=L+.030-s*s*o*s*.10;
@@ -506,20 +508,20 @@ function buildCar(d){
     // tail lights
     m.box(s*W*.54,d.deck-.26,-L-.002,W*.54,.16,.05,[.008,.006,.006],2);
     for(const y of [-.05,-.02,.02,.05])m.box(s*W*.54,d.deck-.26+y,-L-.032,W*.50,.02,.014,[1.1,.015,.008],9);
-    if(gfx>=2) m.box(s*W*.54,d.deck-.18,-L-.02,W*.48,.02,.012,[1.2,.3,.05],4); // amber reflector
+    if(GQ>=2) m.box(s*W*.54,d.deck-.18,-L-.02,W*.48,.02,.012,[1.2,.3,.05],4); // amber reflector
     // mirrors
-    m.box(s*W*1.08,belt+.08,c1-.04,.26,.15,.20,paint,1);
-    m.box(s*W*.99,belt+.04,c1-.04,.13,.06,.09,dark,8);
-    if(gfx>=2) m.box(s*W*1.05,belt+.08,c1-.02,.12,.08,.04,chrome,3); // mirror glass hint
+    m.box(s*W*1.03,belt+.065,c1-.05,.15,.085,.115,paint,1);           // slim mirror housing
+    m.box(s*W*.975,belt+.035,c1-.05,.08,.035,.06,dark,8);              // mirror stalk
+    m.box(s*W*1.04,belt+.065,c1-.005,.10,.065,.012,[.02,.025,.03],3);  // mirror glass
     m.box(s*W*.98,base+.06,0,.10,.13,(axF-axR)-wr*2-.15,dark,8);
     // exhaust
     m.box(s*W*.58,base+.06,-L-.05,.16,.11,.22,chrome,3);
     m.box(s*W*.58,base+.06,-L-.16,.10,.07,.025,dark,8);
-    if(gfx>=2){ // dual tip per side
+    if(GQ>=2){ // dual tip per side
       m.box(s*W*.42,base+.06,-L-.05,.12,.09,.18,chrome,3);
       m.box(s*W*.42,base+.06,-L-.15,.08,.06,.02,dark,8);
     }
-    if(gfx>=3){
+    if(GQ>=3){
       // brake caliper hint behind wheel
       m.box(s*(W*.55),wr+.05,axF,.08,.16,.18,[.55,.05,.05],0);
       m.box(s*(W*.55),wr+.05,axR,.08,.16,.18,[.55,.05,.05],0);
@@ -538,7 +540,7 @@ function buildCar(d){
   }
   m.box(0,d.deck-.42,-L-.01,.5,.14,.03,[.7,.7,.7],0);                 // number plate
   const cid=Math.max(0,CARS.indexOf(d)),big=lift>0||d.roof>1.7;
-  if(gfx>=2){
+  if(GQ>=2){
     const ctr=(c0+c1)/2,tp=z=>profile(z)[1]+.055;
     for(const s of [-1,1]){
       m.box(s*W*1.0,base+.12,0,.05,.09,(axF-axR)-wr*2-.1,dark,8);
@@ -581,7 +583,7 @@ function buildCar(d){
   return {mesh:m,axF,axR,wr,track:W-(isF1?.05:.12)};
 }
 function buildWheel(r,ci=0){
-  const m=new Mesh(),seg=[12,24,36,56,96][gfx]|0,P=(x,rr,i)=>{const a=i/seg*Math.PI*2;return [x,Math.cos(a)*rr,Math.sin(a)*rr]};
+  const m=new Mesh(),seg=[12,24,36,56,96][Math.max(gfx,3)]|0,P=(x,rr,i)=>{const a=i/seg*Math.PI*2;return [x,Math.cos(a)*rr,Math.sin(a)*rr]};
   const RC=[[.16,.17,.19],[.45,.30,.12],[.82,.80,.70],[.55,.56,.60],[.35,.36,.40]][ci%5];
   // tyre profile with sidewall bulge
   const prof=[[-.145,r*.67],[-.155,r*.83],[-.145,r*.95],[-.10,r*.98],[-.04,r],[.04,r],[.10,r*.98],[.145,r*.95],[.155,r*.83],[.145,r*.67]];
@@ -1262,8 +1264,8 @@ const levels=i=>save.up[i]||(save.up[i]={engine:0,tyres:0,nitro:0});
 function stats(i){
   const c=CARS[i],u=levels(i);
   // track cars: much more grip, and the "drift" value (grip left once sliding) stays close to full grip, so they stay planted
-  const trk=c.cat==='track',grip=c.grip*(1+.05*u.tyres)*(trk?1.15:1);
-  return {...c,accel:c.accel*(1+.07*u.engine),top:c.top*(1+.03*u.engine),grip,drift:trk?Math.max(c.drift,grip*.92):c.drift,trk,turn:c.turn*(1+.02*u.tyres)};
+  const trk=c.cat==='track',grip=c.grip*(1+.05*u.tyres)*(trk?1.4:1);
+  return {...c,accel:c.accel*(1+.07*u.engine),top:c.top*(1+.03*u.engine),grip,drift:trk?Math.max(c.drift,grip*.92):c.drift,trk,turn:c.turn*(1+.02*u.tyres)*(trk?.72:1)};
 }
 // points are banked to the wallet the moment a drift is completed
 function bank(){
@@ -2203,7 +2205,7 @@ function update(dt){
   const gas=playing?(K('ArrowUp','KeyW')||pad.gas>.12?1:0):0,brake=playing?(K('ArrowDown','KeyS')||pad.brake>.12?1:0):0,hand=playing?(K('Space')||pad.hand?1:0):0;
   const nitroWant=playing?(K('ShiftLeft','ShiftRight')||pad.nitro?1:0):0;
   const steerIn=playing?clamp(K('ArrowRight','KeyD')-K('ArrowLeft','KeyA')+pad.steer,-1,1):0;
-  car.steer+=(steerIn-car.steer)*Math.min(1,dt*(steerIn?7:10));
+  car.steer+=(steerIn-car.steer)*Math.min(1,dt*(steerIn?(D.trk?4.5:7):10));
   const f=[Math.sin(car.yaw),Math.cos(car.yaw)],r=[-Math.cos(car.yaw),Math.sin(car.yaw)];
   let vf=car.vx*f[0]+car.vz*f[1],vl=car.vx*r[0]+car.vz*r[1];
   const before=vf;
@@ -2230,7 +2232,7 @@ function update(dt){
   vl-=dv;
   if(gas&&sliding&&vf>0&&vf<D.top)vf+=Math.abs(dv)*.4;                          // keep momentum in a slide
   car.vx=f[0]*vf+r[0]*vl;car.vz=f[1]*vf+r[1]*vl;
-  const authority=Math.min(1,Math.abs(vf)/9)*(1-.28*Math.min(1,speed/D.top))*(vf<-.5?-1:1);
+  const authority=Math.min(1,Math.abs(vf)/9)*(1-(D.trk?.5:.28)*Math.min(1,speed/D.top))*(vf<-.5?-1:1);
   const target=-car.steer*D.turn*authority*(hand?(D.trk?1.1:1.45):sliding?(D.trk?1:1.15):1);
   car.rate+=(target-car.rate)*Math.min(1,dt*(M.grip<.8?4:6.5));
   car.yaw+=car.rate*dt;
