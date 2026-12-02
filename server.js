@@ -487,7 +487,7 @@ async function handleMsg(client, m) {
       // knows its own server id and spawn slot before the race begins.
       for (const p of room.players) {
         const peer = clients.get(p.id);
-        if (peer) send(peer.ws, { t: 'start', ...roomPublic(room, p.id) });
+        if (peer) send(peer.ws, { ...roomPublic(room, p.id), t: 'start' });
       }
       console.log(`[multiplayer] race started: ${room.code} (${room.players.length} players)`);
       break;
