@@ -415,6 +415,15 @@ const CARS = [
   {name:'Overland', info:'Adventure wagon. Tall but tunable.', w:1.02,len:4.82,top:50,accel:13,grip:20,drift:9,turn:2.0,roof:1.68,cab:[-1.9,.9],hood:.98,deck:.98,wing:0,lift:.1,cat:'neutral'},
   {name:'Brawler', info:'Beater coupe. Soft feel, big fun.', w:.91,len:4.38,top:53,accel:14,grip:21,drift:11,turn:2.3,roof:1.32,cab:[-1.18,.68],hood:.80,deck:.90,wing:0,cat:'neutral'}
 ];
+// Keep the starter car, one existing drift car and the existing Formula-style track car.
+// Add the requested road cars using the game's procedural vehicle builder.
+CARS.splice(0,CARS.length,
+  CARS[0], CARS[1], {...CARS[8],name:'Formula 1 Apex'},
+  {name:'Modded Nissan Skyline R34',info:'Modified R34 street build with wide stance and performance setup.',w:.96,len:4.60,top:78,accel:24,grip:31,drift:13,turn:2.45,roof:1.25,cab:[-1.10,.76],hood:.72,deck:.88,wing:2,cat:'drift'},
+  {name:'Toyota HiAce (Stock)',info:'Standard, unmodified Toyota HiAce van.',w:1.08,len:5.20,top:48,accel:13,grip:22,drift:7,turn:1.85,roof:1.92,cab:[-2.05,1.12],hood:1.10,deck:1.02,wing:0,cat:'neutral'},
+  {name:'Acura NSX 1990',info:'Classic first-generation Acura NSX sports car.',w:.94,len:4.42,top:72,accel:22,grip:30,drift:11,turn:2.55,roof:1.10,cab:[-.78,.98],hood:.58,deck:.82,wing:0,cat:'track'}
+);
+
 const COLORS = [
   ['Racing red','#c8101a'],['Midnight blue','#0b2a86'],['Sunburst yellow','#f2b300'],['Lime','#4fbf12'],['Pearl white','#e8e8e4'],
   ['Gloss black','#0b0b0d'],['Orange','#f25a05'],['Purple','#5b149c'],['Teal','#00897f'],['Silver','#8d939b'],
@@ -424,13 +433,11 @@ const COLORS = [
   ['Coral','#ff6f61'],['Electric violet','#7c4dff'],['Mustard','#e1b12c'],['Arctic white','#f5f7fa'],['Deep crimson','#8b0000']
 ];
 const MAPS = [
-  {name:'Sunset Dunes', R:142,h:[[2,36,0],[5,14,1.2],[3,9,2.4],[7,5,0.8]], sun:[-.58,.28,.76], sunCol:[4.6,2.3,1.0], amb:[.32,.22,.20], top:[.12,.16,.38], hor:[1.08,.48,.20], fog:.0020, ground:[.48,.20,.08], road:[.055,.042,.035], grip:.98, night:0, wet:0, prop:'desert', hill:[.34,.11,.05], snow:0},
-  {name:'Deep Canopy', R:136,h:[[3,22,1.2],[5,15,0],[8,7,2.2],[4,9,0.9]], sun:[.42,.78,.45], sunCol:[3.4,3.7,2.5], amb:[.26,.34,.38], top:[.05,.18,.50], hor:[.42,.58,.72], fog:.0020, ground:[.04,.11,.02], road:[.040,.042,.048], grip:1.0, night:0, wet:0, prop:'forest', hill:[.035,.09,.07], snow:0},
-  {name:'Neon District', R:118,h:[[4,24,0],[2,19,1.5],[6,11,2.8],[3,7,0.6]], sun:[.32,.68,-.62], sunCol:[.22,.28,.75], amb:[.09,.09,.16], top:[.003,.005,.020], hor:[.14,.04,.20], fog:.0035, ground:[.032,.034,.042], road:[.016,.017,.022], grip:.90, night:1, wet:.85, prop:'city', hill:[.012,.010,.026], snow:0},
-  {name:'Frost Peaks', R:148,h:[[2,32,0.5],[5,16,1.8],[3,10,3.1]], sun:[.48,.52,.70], sunCol:[2.6,2.6,2.85], amb:[.38,.45,.62], top:[.15,.32,.66], hor:[.70,.78,.90], fog:.0019, ground:[.62,.67,.80], road:[.12,.13,.15], grip:.60, night:0, wet:.45, prop:'pine', hill:[.15,.18,.27], snow:1},
-  {name:'Rain Alley', R:112,h:[[5,20,0],[3,22,1.4],[7,8,2.5]], sun:[.20,.60,-.70], sunCol:[.20,.26,.55], amb:[.07,.08,.13], top:[.002,.0035,.014], hor:[.11,.035,.16], fog:.0040, ground:[.026,.028,.035], road:[.014,.015,.019], grip:.84, night:1, wet:1, prop:'city', hill:[.009,.009,.020], snow:0},
-  {name:'Badlands', R:144,h:[[4,26,0],[2,14,2.2],[6,9,1.1],[3,7,2.9]], sun:[-.48,.32,.78], sunCol:[4.4,2.3,1.0], amb:[.31,.22,.22], top:[.10,.15,.34], hor:[1.05,.45,.18], fog:.0023, ground:[.50,.18,.07], road:[.057,.045,.035], grip:.95, night:0, wet:0, prop:'desert', hill:[.35,.10,.04], snow:0},
-  {name:'Grand Prix Circuit', R:165,h:[[2,42,0],[4,18,1.1],[6,12,2.4],[3,8,0.5],[8,6,3.0],[5,4,1.8]], sun:[.15,.72,.55], sunCol:[3.8,3.4,2.6], amb:[.28,.30,.34], top:[.18,.35,.58], hor:[.55,.62,.72], fog:.0014, ground:[.08,.10,.07], road:[.045,.046,.050], grip:1.08, night:0, wet:0, prop:'city', hill:[.06,.08,.09], snow:0}
+  {name:'Dubai City', R:138,h:[[3,28,0],[5,16,1.2],[4,10,2.4],[7,6,.8]],sun:[-.5,.55,.7],sunCol:[4.2,3.4,2.5],amb:[.25,.27,.32],top:[.12,.30,.52],hor:[.72,.70,.68],fog:.0015,ground:[.20,.24,.20],road:[.055,.055,.060],grip:1,night:0,wet:0,prop:'city',hill:[.12,.16,.18],snow:0},
+  {name:'Jungle Run', R:132,h:[[4,23,1.2],[6,13,0],[3,8,2.2],[5,7,.9]],sun:[.42,.78,.45],sunCol:[3.4,3.7,2.5],amb:[.26,.34,.25],top:[.05,.22,.38],hor:[.35,.57,.40],fog:.002,ground:[.035,.13,.045],road:[.045,.047,.040],grip:.96,night:0,wet:.2,prop:'forest',hill:[.035,.12,.055],snow:0},
+  {name:'Desert Highway', R:145,h:[[4,26,0],[2,14,2.2],[6,9,1.1],[3,7,2.9]],sun:[-.48,.32,.78],sunCol:[4.4,2.3,1],amb:[.31,.22,.18],top:[.16,.30,.55],hor:[1.05,.55,.25],fog:.0023,ground:[.50,.22,.08],road:[.060,.047,.035],grip:.94,night:0,wet:0,prop:'desert',hill:[.38,.14,.055],snow:0},
+  {name:'F1 Grand Prix', R:165,h:[[2,42,0],[4,18,1.1],[6,12,2.4],[3,8,.5],[8,6,3],[5,4,1.8]],sun:[.15,.72,.55],sunCol:[3.8,3.4,2.6],amb:[.28,.30,.34],top:[.18,.35,.58],hor:[.55,.62,.72],fog:.0014,ground:[.08,.10,.07],road:[.045,.046,.050],grip:1.08,night:0,wet:0,prop:'city',hill:[.06,.08,.09],snow:0},
+  {name:'Mountain Pass', R:150,h:[[2,34,.5],[5,17,1.8],[3,10,3.1],[6,8,1.3]],sun:[.48,.62,.70],sunCol:[2.8,3,3.2],amb:[.30,.36,.43],top:[.16,.32,.58],hor:[.62,.72,.82],fog:.0018,ground:[.20,.28,.18],road:[.09,.095,.10],grip:.82,night:0,wet:.15,prop:'pine',hill:[.15,.20,.28],snow:0}
 ];
 const HALF = 9, WALL = 12.5;
 
@@ -1362,7 +1369,7 @@ save.cars=(save.cars||[0]).filter(i=>CARS[i]).map(i=>i|0); if(!save.cars.length)
 save.maps=(save.maps||[0]).filter(i=>MAPS[i]).map(i=>i|0); if(!save.maps.length)save.maps=[0];
 save.colors=(save.colors||[0,1,4]).filter(i=>COLORS[i]).map(i=>i|0); if(!save.colors.length)save.colors=[0,1,4];
 if(!save.sel||typeof save.sel!=='object')save.sel={car:0,color:0,map:0};
-if(save.mv!==2){save.maps=[0];save.best={};save.lap={};save.sel.map=0;save.mv=2}   // map list changed: old map numbers no longer match
+if(save.mv!==3){save.cars=[0,1,2];save.maps=[0];save.best={};save.lap={};save.sel={car:0,color:0,map:0};save.mv=3}   // map list changed: old map numbers no longer match
 const persist=()=>{store(SAVE_KEY,JSON.stringify(save));if(typeof queueCloudSave==='function')queueCloudSave();if(typeof refreshCash==='function')refreshCash()};
 // stronger cars cost more
 const power=c=>c.top+c.accel*2+c.grip;
@@ -2544,7 +2551,11 @@ function hud(){
   setHTML('speed',`${kmh}<small>KM/H · GEAR ${gear}${nitroOn?' · NITRO':''}</small>`);
   const fill=$('nitrofill');
   if(fill){fill.style.width=(nitro*100)+'%';fill.style.opacity=nitroOn?.95:.75+nitro*.25}
-  mini.clearRect(0,0,280,280);mini.drawImage(miniBase,0,0);mini.fillStyle='#ff3b30';mini.beginPath();mini.arc(...mp(car.x,car.z),8,0,7);mini.fill();raceHud();
+  mini.clearRect(0,0,280,280);mini.drawImage(miniBase,0,0);
+  // Player marker and live multiplayer markers are drawn over the static track layout.
+  mini.fillStyle='#ff3b30';mini.beginPath();mini.arc(...mp(car.x,car.z),7,0,Math.PI*2);mini.fill();
+  if(net.on){let n=0;for(const r of net.remote.values()){const [rx,rz]=mp(r.x,r.z);if(rx>=5&&rx<=275&&rz>=5&&rz<=275){mini.fillStyle=['#39d5ff','#ffd34d','#b58cff','#55e08a','#ff8a3d'][n++%5];mini.beginPath();mini.arc(rx,rz,5.5,0,Math.PI*2);mini.fill();mini.strokeStyle='#10141b';mini.lineWidth=1.5;mini.stroke()}}}
+  raceHud();
 }
 function choices(el,list,get,set,make){
   list.forEach((item,i)=>{const b=document.createElement('button');make(b,item);b.onclick=()=>{set(i);mark()};$(el).appendChild(b)});
@@ -2768,13 +2779,21 @@ const signOut=()=>{store('drift-king-session','');store('drift-king-google','');
 const tcache={},trk=i=>tcache[i]||(tcache[i]=buildTrack(MAPS[i]));
 const cc=c=>'rgb('+c.map(v=>Math.min(255,Math.round(v*255))).join(',')+')';
 function thumb(i,w,h){
-  const M=MAPS[i],T=trk(i),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
-  const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,cc(M.top));bg.addColorStop(.55,cc(M.hor));bg.addColorStop(1,cc(M.ground));g.fillStyle=bg;g.fillRect(0,0,w,h);
-  let a=1e9,b=-1e9,d=1e9,e=-1e9;T.forEach(p=>{a=Math.min(a,p.x);b=Math.max(b,p.x);d=Math.min(d,p.z);e=Math.max(e,p.z)});
-  const sc=Math.min((w-40)/(b-a),(h-40)/(e-d)),ox=(w-(b-a)*sc)/2-a*sc,oz=(h-(e-d)*sc)/2-d*sc,P=p=>[p.x*sc+ox,p.z*sc+oz];
-  const path=()=>{g.beginPath();T.forEach((p,k)=>g[k?'lineTo':'moveTo'](...P(p)));g.closePath()};
-  g.lineJoin='round';path();g.strokeStyle='#fffc';g.lineWidth=11;g.stroke();path();g.strokeStyle='#14161c';g.lineWidth=7;g.stroke();
-  const [sx,sz]=P(T[0]);g.fillStyle='#ffd34d';g.beginPath();g.arc(sx,sz,6,0,7);g.fill();return c;
+  const M=MAPS[i],c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+  const sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,cc(M.top));sky.addColorStop(.62,cc(M.hor));sky.addColorStop(1,cc(M.ground));g.fillStyle=sky;g.fillRect(0,0,w,h);
+  // Sun and distant layered scenery give each card its own landscape preview.
+  g.globalAlpha=.8;g.fillStyle=i===0?'#ffd89b':i===1?'#d8f0a0':i===2?'#ffe0a0':i===3?'#fff1c9':'#e6f4ff';g.beginPath();g.arc(w*.78,h*.23,Math.max(13,h*.085),0,Math.PI*2);g.fill();g.globalAlpha=1;
+  const ridge=(y,col,amp,seed)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=8){const yy=y+Math.sin(x*.025+seed)*amp+Math.sin(x*.061+seed*2)*amp*.35;g.lineTo(x,yy)}g.lineTo(w,h);g.closePath();g.fill()};
+  if(i===0){ridge(h*.48,'#65736b',18,1);ridge(h*.58,'#344b45',13,2);for(let x=12;x<w;x+=35){const bh=35+(x*7%55);g.fillStyle='#243a42';g.fillRect(x,h*.60-bh,20,bh);g.fillStyle='#f4c66b';for(let yy=h*.63-bh;yy<h*.59;yy+=11)g.fillRect(x+5,yy,3,4)}}
+  else if(i===1){ridge(h*.40,'#28563b',22,2);ridge(h*.54,'#173d2a',18,4);for(let x=8;x<w;x+=27){g.fillStyle='#17452d';g.beginPath();g.arc(x,h*.48,18,0,Math.PI*2);g.fill();g.fillRect(x-3,h*.48,6,h*.3)}}
+  else if(i===2){ridge(h*.52,'#b87942',22,3);ridge(h*.63,'#8b4d2e',14,5);for(let x=18;x<w;x+=75){g.fillStyle='#6e432d';g.beginPath();g.moveTo(x,h*.58);g.lineTo(x+24,h*.35);g.lineTo(x+49,h*.58);g.fill()}}
+  else if(i===3){ridge(h*.48,'#647b85',14,1);ridge(h*.58,'#526a77',12,3);g.fillStyle='#f4f4f4';for(let x=10;x<w;x+=40)g.fillRect(x,h*.60,22,3)}
+  else {ridge(h*.36,'#8299a0',26,1);ridge(h*.53,'#4c6958',18,4);for(let x=0;x<w;x+=58){g.fillStyle='#315044';g.beginPath();g.moveTo(x,h*.56);g.lineTo(x+25,h*.25+(x%3)*5);g.lineTo(x+52,h*.56);g.fill()}}
+  // Perspective road ribbon, deliberately unlike the overhead minimap.
+  g.fillStyle=i===0?'#34383a':i===1?'#343b32':i===2?'#494039':i===3?'#30343a':'#42484b';g.beginPath();g.moveTo(w*.43,h*.49);g.lineTo(w*.57,h*.49);g.lineTo(w*.96,h);g.lineTo(w*.04,h);g.closePath();g.fill();
+  g.strokeStyle=i===3?'#f4f4f4':'#e8dfc8';g.lineWidth=2;g.setLineDash([9,8]);g.beginPath();g.moveTo(w*.5,h*.51);g.lineTo(w*.5,h);g.stroke();g.setLineDash([]);
+  g.strokeStyle='#d9d9d9';g.lineWidth=3;g.beginPath();g.moveTo(w*.43,h*.49);g.lineTo(w*.04,h);g.moveTo(w*.57,h*.49);g.lineTo(w*.96,h);g.stroke();
+  return c;
 }
 const mtags=i=>{const M=MAPS[i],t=[];if(M.night)t.push('🌙 NIGHT');if(M.snow)t.push('❄ SNOW');if(M.wet>.5)t.push('💧 WET');if(M.grip<.8)t.push('LOW GRIP');t.push((trk(i).length_/1000).toFixed(1)+' KM');return t.map(x=>'<i>'+x+'</i>').join('')};
 function mapCard(i,big){
