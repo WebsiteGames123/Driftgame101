@@ -10,7 +10,7 @@
  *   PORT=3000
  *   GOOGLE_CLIENT_ID=xxxxx.apps.googleusercontent.com
  *   OWNER_EMAIL=you@gmail.com   (optional bootstrap owner)
- *   ADMIN_SECRET=optional-local-bypass
+ *   DATA_DIR=/var/data          (Render Disk mount path, keeps users.json between deploys)
  */
 
 const fs = require('fs');
@@ -23,7 +23,8 @@ const { OAuth2Client } = require('google-auth-library');
 const PORT = process.env.PORT || 3000;
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 const OWNER_EMAIL = (process.env.OWNER_EMAIL || '').toLowerCase();
-const DATA_DIR = path.join(__dirname, 'data');
+// On Render: attach a Disk and set DATA_DIR=/var/data so accounts survive restarts
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB_PATH = path.join(DATA_DIR, 'users.json');
 
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -146,7 +147,13 @@ function defaultSave() {
 // ---------- HTTP API ----------
 const app = express();
 app.use(express.json({ limit: '256kb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+// Works with either layout: index.html next to server.js, or inside a public/ folder.
+// Only the game page is served from the project root, so server.js and data/ are never exposed.
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const INDEX_FILE = fs.existsSync(path.join(PUBLIC_DIR, 'index.html')) ? path.join(PUBLIC_DIR, 'index.html') : path.join(__dirname, 'index.html');
+if (fs.existsSync(PUBLIC_DIR)) app.use(express.static(PUBLIC_DIR));
+app.get(['/', '/index.html'], (_req, res) => res.sendFile(INDEX_FILE));
+app.get('/healthz', (_req, res) => res.send('ok'));
 
 app.get('/api/config', (_req, res) => {
   res.json({
@@ -369,6 +376,8 @@ function send(ws, obj) {
 
 wss.on('connection', (ws) => {
   const id = String(nextId++);
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
   const client = { ws, id, name: 'Player', user: null, roomCode: null, googleId: null };
   clients.set(id, client);
   send(ws, { t: 'hello', name: 'Drift King Server', id });
@@ -481,7 +490,16 @@ async function handleMsg(client, m) {
   }
 }
 
-server.listen(PORT, () => {
+// keep WebSocket connections alive through Render's proxy (it closes idle sockets after ~60s)
+setInterval(() => {
+  for (const c of clients.values()) {
+    if (c.ws.isAlive === false) { try { c.ws.terminate() } catch {} continue; }
+    c.ws.isAlive = false;
+    try { c.ws.ping(); } catch {}
+  }
+}, 25000);
+
+server.listen(PORT, '0.0.0.0', () => {
   console.log('Drift King server on port', PORT);
   console.log('Google Sign-In:', GOOGLE_CLIENT_ID ? 'enabled' : 'DISABLED (set GOOGLE_CLIENT_ID)');
   if (OWNER_EMAIL) console.log('Owner email bootstrap:', OWNER_EMAIL);
