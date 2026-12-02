@@ -146,64 +146,22 @@ function defaultSave() {
 // ---------- HTTP API ----------
 const app = express();
 app.use(express.json({ limit: '256kb' }));
-
-function resolveIndex() {
-  const candidates = [
-    path.join(__dirname, 'public', 'index.html'),
-    path.join(__dirname, 'index.html'),
-    path.join(__dirname, 'public', 'DriftKing.html'),
-    path.join(process.cwd(), 'public', 'index.html'),
-    path.join(process.cwd(), 'index.html'),
-  ];
-  for (const p of candidates) {
-    if (fs.existsSync(p)) return p;
-  }
-  return null;
-}
-
-const INDEX_HTML = resolveIndex();
-const STATIC_DIR = INDEX_HTML ? path.dirname(INDEX_HTML) : path.join(__dirname, 'public');
-console.log('[drift] __dirname =', __dirname);
-console.log('[drift] cwd       =', process.cwd());
-console.log('[drift] index     =', INDEX_HTML);
-try {
-  console.log('[drift] dir files =', fs.readdirSync(__dirname).join(', '));
-} catch (e) {
-  console.log('[drift] readdir failed', e.message);
-}
-
-if (fs.existsSync(STATIC_DIR)) {
-  app.use(express.static(STATIC_DIR));
-}
-
-app.get('/debug', (_req, res) => {
-  let files = [];
-  try { files = fs.readdirSync(__dirname); } catch (e) { files = [String(e)]; }
-  let pub = [];
-  try { pub = fs.readdirSync(path.join(__dirname, 'public')); } catch (e) { pub = []; }
-  res.type('json').send({
-    ok: true,
-    dirname: __dirname,
-    cwd: process.cwd(),
-    index: INDEX_HTML,
-    rootFiles: files,
-    publicFiles: pub,
-  });
-});
-
-app.get('/', (_req, res) => {
-  const file = resolveIndex();
-  if (file) return res.sendFile(file);
-  res.status(404).type('html').send(
-    '<h1>Cannot find index.html</h1><p>Open <a href="/debug">/debug</a> and make sure index.html is on GitHub next to server.js (or in public/).</p>'
-  );
-});
+app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/config', (_req, res) => {
   res.json({
     googleClientId: GOOGLE_CLIENT_ID || null,
     googleEnabled: !!GOOGLE_CLIENT_ID,
   });
+});
+
+// is this username free? (case-insensitive, checks every registered account)
+app.get('/api/name-check', (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  const n = String(req.query.name || '').trim().toLowerCase();
+  if (!/^[a-z0-9_]{3,16}$/.test(n)) return res.json({ ok: true, available: false, reason: 'invalid' });
+  const taken = Object.values(db.users).some((u) => String(u.name || '').toLowerCase() === n);
+  res.json({ ok: true, available: !taken });
 });
 
 app.post('/api/auth/google', async (req, res) => {
@@ -505,16 +463,11 @@ async function handleMsg(client, m) {
     }
     case 'start': {
       const room = rooms.get(client.roomCode);
-      if (!room) throw new Error('Not in a group');
-      if (String(room.host) !== String(client.id)) throw new Error('Only host can start');
+      if (!room || room.host !== client.id) throw new Error('Only host can start');
       room.started = true;
-      // IMPORTANT: put t:'start' AFTER spread so it is not overwritten by roomPublic's t:'room'
-      for (const p of room.players) {
-        const c = clients.get(p.id);
-        if (c && c.ws.readyState === 1) {
-          send(c.ws, { ...roomPublic(room, p.id), t: 'start' });
-        }
-      }
+      // send full start snapshot to everyone
+      const payload = { t: 'start', ...roomPublic(room) };
+      broadcastRoom(room, payload);
       break;
     }
     case 'st': {

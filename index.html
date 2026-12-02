@@ -113,6 +113,10 @@
   }
 
   /* mobile quick bar + panels */
+  input,textarea{-webkit-user-select:text;user-select:text}
+  #wcheck{min-height:20px;margin-top:6px;font-weight:700;font-size:14px}
+  #wcheck.ok{color:#4cd964}#wcheck.bad{color:#ff6b5e}#wcheck.mid{color:#ffffffaa}
+  .wtabs{display:flex;gap:8px;margin:12px 0 4px}.wtabs button{flex:1;min-height:44px}
   #mbar{position:absolute;display:none;gap:6px;pointer-events:auto;top:116px;right:10px;flex-direction:column;z-index:6}
   #mbar button{min-width:46px;height:40px;padding:0 8px;background:#000b;border:2px solid #fff5;border-radius:12px;font:700 12px system-ui,sans-serif;touch-action:manipulation}
   @media (pointer:coarse){#mbar{display:flex}#admin{inset:calc(8px + env(safe-area-inset-top,0px)) 12px auto 12px!important}}
@@ -186,9 +190,11 @@
   <div id="wmsg" style="color:#ffb4a8;min-height:18px;margin-top:8px"></div>
   <div id="googleBtn" style="display:flex;justify-content:center;margin:16px 0;min-height:44px"></div>
   <div style="opacity:.7;font-size:13px;margin:10px 0">Or play offline with a local name (progress stays on this device only):</div>
-  <input id="wname" placeholder="Offline username (3-16)" maxlength="16" autocomplete="username">
-  <input id="wpass" type="password" placeholder="Offline password (4+)" maxlength="32" autocomplete="current-password" style="width:100%;box-sizing:border-box;font:600 18px system-ui,sans-serif;color:#fff;background:#1b1f29;border:2px solid #ffffff44;border-radius:8px;padding:0 12px;height:48px;margin-top:8px">
-  <button id="wgo" class="bigbtn" style="background:#454954">OFFLINE LOGIN / REGISTER</button>
+  <div class="wtabs"><button id="wtabR">REGISTER</button><button id="wtabL">LOGIN</button></div>
+  <input id="wname" placeholder="Username (3-16 letters, numbers, _)" maxlength="16" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <div id="wcheck"></div>
+  <input id="wpass" type="password" placeholder="Password (4+)" maxlength="32" autocomplete="current-password" style="width:100%;box-sizing:border-box;font:600 18px system-ui,sans-serif;color:#fff;background:#1b1f29;border:2px solid #ffffff44;border-radius:8px;padding:0 12px;height:48px;margin-top:8px">
+  <button id="wgo" class="bigbtn" style="background:#454954">REGISTER</button>
   <div style="margin-top:10px;font-size:12px;opacity:.75">Owner commands: press <b>`</b> in-game (on phones: ☰ MENU → ADMIN CONSOLE). First Google user (or OWNER_EMAIL) is owner on the server.</div>
 </div></div>
 <div id="home" class="hidden"><div class="panel">
@@ -1404,13 +1410,14 @@ function ensureOwnerBootstrap(name){
   if(!keys.length){accounts.users[name].role='owner';saveAccounts(accounts);return true}
   return false;
 }
+function findLocal(name){const q=String(name||'').toLowerCase();return Object.keys(accounts.users).find(k=>k.toLowerCase()===q)||null}
 function registerOrLogin(name,pass){
   name=String(name||'').trim();
   if(!NAME_RE.test(name))return {ok:0,e:'Use 3-16 letters, numbers or _ (no spaces)'};
   if(!pass||pass.length<4)return {ok:0,e:'Password must be at least 4 characters'};
   if(isBanned(name))return {ok:0,e:'This account is banned'};
   const hp=hashPass(pass);
-  const u=accounts.users[name];
+  const key=findLocal(name),u=key?accounts.users[key]:null;
   if(!u){
     const isFirst=!Object.keys(accounts.users).length;
     accounts.users[name]={pass:hp,role:isFirst?'owner':'player',created:Date.now(),unlocks:{cars:[0],maps:[0,1],colors:[0,1,4]},points:0};
@@ -1420,7 +1427,7 @@ function registerOrLogin(name,pass){
     return {ok:1,new:1,role:accounts.users[name].role};
   }
   if(u.pass!==hp)return {ok:0,e:'Wrong password'};
-  return {ok:1,new:0,role:u.role||'player'};
+  return {ok:1,new:0,role:u.role||'player',key};
 }
 function adminLog(msg){
   const el=$('adminlog'); if(!el)return;
@@ -2186,15 +2193,6 @@ function buildSnd(){
   $('sEng').onchange=e=>{snd.engineType=e.target.value;saveSnd();rebuildEngine();e.target.blur()};
   for(const [k] of SL)$('s_'+k).oninput=e=>{snd[k]=+e.target.value;$('sv_'+k).textContent=Math.round(snd[k]*100)+'%';saveSnd()};
 }
-$('mMenu').onclick=openPause;$('mCam').onclick=toggleCam;$('mReset').onclick=doReset;$('mSound').onclick=toggleMute;
-$('pResume').onclick=closePause;$('pCam').onclick=toggleCam;$('pLock').onclick=toggleLock;
-$('pReset').onclick=()=>{doReset();closePause()};$('pSound').onclick=toggleMute;
-$('pSet').onclick=()=>{closePause();openSnd()};$('pAdmin').onclick=()=>{closePause();openAdmin()};
-$('pMenu').onclick=()=>{closePause();leaveToMenu()};
-$('gsound').onclick=openSnd;$('sClose').onclick=closeSnd;$('sTest').onclick=soundTest;
-$('sReset').onclick=()=>{const m=snd.muted;Object.assign(snd,SND_DEFAULT,{muted:m});saveSnd();buildSnd();rebuildEngine()};
-$('adminrun').onclick=()=>{runAdminCmd($('admincmd').value);$('admincmd').value=''};
-syncPause();
 
 // ---------------------------------------------------------------- physics
 function wrap(a){return Math.atan2(Math.sin(a),Math.cos(a))}
@@ -2470,6 +2468,15 @@ $('go').onclick=()=>{
   initAudio();if(audio)audio.ctx.resume();$('go').blur();started=true;showMenu(false);
 };
 refreshShop();
+$('mMenu').onclick=openPause;$('mCam').onclick=toggleCam;$('mReset').onclick=doReset;$('mSound').onclick=toggleMute;
+$('pResume').onclick=closePause;$('pCam').onclick=toggleCam;$('pLock').onclick=toggleLock;
+$('pReset').onclick=()=>{doReset();closePause()};$('pSound').onclick=toggleMute;
+$('pSet').onclick=()=>{closePause();openSnd()};$('pAdmin').onclick=()=>{closePause();openAdmin()};
+$('pMenu').onclick=()=>{closePause();leaveToMenu()};
+$('gsound').onclick=openSnd;$('sClose').onclick=closeSnd;$('sTest').onclick=soundTest;
+$('sReset').onclick=()=>{const m=snd.muted;Object.assign(snd,SND_DEFAULT,{muted:m});saveSnd();buildSnd();rebuildEngine()};
+$('adminrun').onclick=()=>{runAdminCmd($('admincmd').value);$('admincmd').value=''};
+syncPause();
 
 // ---------------------------------------------------------------- multiplayer
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -2598,13 +2605,51 @@ if(qs.get('server'))store('drift-king-server',qs.get('server'));
 if(qs.get('code'))$('mpjcode').value=qs.get('code').toUpperCase().slice(0,5);
 net.name=store('drift-king-name')||'';
 function goHome(){vis('menu',false);vis('welcome',false);vis('home',true);const r=(cloud.user&&cloud.user.role)||userRole(net.name);const tag=cloud.user?' · Google':'';$('hello').textContent='Welcome, '+net.name+' · '+String(r).toUpperCase()+(r==='owner'?' 👑':'')+tag}
-function goWelcome(){vis('home',false);vis('menu',false);vis('welcome',true);$('wname').value=net.name||'';if($('wpass'))$('wpass').value='';$('wname').focus();setTimeout(renderGoogleButton,100)}
+function goWelcome(){vis('home',false);vis('menu',false);vis('welcome',true);if(typeof setWMode==='function')setWMode(wmode);$('wname').value=net.name||'';if($('wpass'))$('wpass').value='';$('wname').focus();setTimeout(renderGoogleButton,100)}
 function garage(mode){net.mode=mode;$('gmode').textContent=mode==='multi'?'MULTIPLAYER · PICK YOUR CAR':'SINGLE PLAYER · OFFLINE';vis('home',false);vis('menu',true);refreshShop()}
-$('wgo').onclick=()=>{
-  const v=$('wname').value.trim(), p=$('wpass').value;
+// ---- unique usernames: live "taken / available" check (this device + the game server when reachable)
+let wmode=Object.keys(accounts.users).length?'login':'register',wseq=0,wtimer=0;
+const serverHttp=()=>{const u=mpUrl();return u?u.replace(/^ws/,'http').replace(/\/+$/,''):''};
+async function nameTaken(name){        // true / false, checks local accounts first, then the server (if any)
+  if(findLocal(name))return true;
+  const base=serverHttp();
+  if(!base)return false;
+  try{
+    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),3500);
+    const r=await fetch(base+'/api/name-check?name='+encodeURIComponent(name),{signal:ctl.signal});clearTimeout(tm);
+    const j=await r.json();return j&&j.ok&&j.available===false;
+  }catch(e){return false}             // server not reachable: only local names can be checked
+}
+function wset(cls,txt){const el=$('wcheck');el.className=cls;el.textContent=txt}
+function setWMode(m){
+  wmode=m;$('wtabR').classList.toggle('on',m==='register');$('wtabL').classList.toggle('on',m==='login');
+  $('wgo').textContent=m==='register'?'REGISTER':'LOGIN';$('wmsg').textContent='';
+  $('wpass').autocomplete=m==='register'?'new-password':'current-password';
+  checkName();
+}
+function checkName(){
+  clearTimeout(wtimer);const v=$('wname').value.trim(),my=++wseq;
+  if(!v){wset('','');return}
+  if(!NAME_RE.test(v)){wset('bad','Use 3-16 letters, numbers or _ (no spaces)');return}
+  if(wmode==='login'){wset('mid',findLocal(v)?'Account found on this device':'No account with this name on this device');return}
+  wset('mid','Checking…');
+  wtimer=setTimeout(async()=>{
+    const taken=await nameTaken(v);if(my!==wseq)return;
+    wset(taken?'bad':'ok',taken?'✖ Username taken':'✔ Username available');
+  },300);
+}
+$('wname').oninput=checkName;$('wtabR').onclick=()=>setWMode('register');$('wtabL').onclick=()=>setWMode('login');
+$('wgo').onclick=async()=>{
+  const v=$('wname').value.trim(),p=$('wpass').value;
+  if(!NAME_RE.test(v)){$('wmsg').textContent='Use 3-16 letters, numbers or _ (no spaces)';return}
+  if(wmode==='register'){
+    if(!p||p.length<4){$('wmsg').textContent='Password must be at least 4 characters';return}
+    if(await nameTaken(v)){wset('bad','✖ Username taken');$('wmsg').textContent='That username is taken — pick another one';return}
+  }else if(!findLocal(v)){$('wmsg').textContent='No account with that name on this device — use REGISTER first';return}
   const res=registerOrLogin(v,p);
   if(!res.ok){$('wmsg').textContent=res.e;return}
-  net.name=v;store('drift-king-name',v);store('drift-king-session',v);
+  const nm=res.key||v;
+  net.name=nm;store('drift-king-name',nm);store('drift-king-session',nm);
   applyAccountUnlocks();
   $('wmsg').textContent=res.new?(res.role==='owner'?'Account created — you are OWNER':'Account created'):('Logged in as '+res.role);
   setTimeout(goHome,res.new?400:0);
