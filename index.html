@@ -1261,7 +1261,9 @@ const owns=(kind,i)=>save[kind].includes(i);
 const levels=i=>save.up[i]||(save.up[i]={engine:0,tyres:0,nitro:0});
 function stats(i){
   const c=CARS[i],u=levels(i);
-  return {...c,accel:c.accel*(1+.07*u.engine),top:c.top*(1+.03*u.engine),grip:c.grip*(1+.05*u.tyres),turn:c.turn*(1+.02*u.tyres)};
+  // track cars: much more grip, and the "drift" value (grip left once sliding) stays close to full grip, so they stay planted
+  const trk=c.cat==='track',grip=c.grip*(1+.05*u.tyres)*(trk?1.15:1);
+  return {...c,accel:c.accel*(1+.07*u.engine),top:c.top*(1+.03*u.engine),grip,drift:trk?Math.max(c.drift,grip*.92):c.drift,trk,turn:c.turn*(1+.02*u.tyres)};
 }
 // points are banked to the wallet the moment a drift is completed
 function bank(){
@@ -2220,21 +2222,21 @@ function update(dt){
   const speed=Math.hypot(vf,vl),slip=Math.atan2(vl,Math.abs(vf)+.001);
   const sliding=Math.abs(slip)>.16&&speed>7;
   let grip=D.grip;
-  if(sliding&&gas)grip=D.drift;else if(sliding)grip=D.drift*1.5;
-  if(gas&&Math.abs(car.steer)>.75&&speed>17)grip=Math.min(grip,D.drift*1.25);   // power oversteer
-  if(hand)grip=D.drift*.55;
+  if(sliding&&gas)grip=D.drift;else if(sliding)grip=Math.min(D.drift*1.5,D.trk?D.grip:1e9);
+  if(!D.trk&&gas&&Math.abs(car.steer)>.75&&speed>17)grip=Math.min(grip,D.drift*1.25);   // power oversteer (not on track cars)
+  if(hand)grip=D.drift*(D.trk?.8:.55);
   grip*=M.grip;
   const dv=clamp(vl*7,-grip,grip)*dt;
   vl-=dv;
   if(gas&&sliding&&vf>0&&vf<D.top)vf+=Math.abs(dv)*.4;                          // keep momentum in a slide
   car.vx=f[0]*vf+r[0]*vl;car.vz=f[1]*vf+r[1]*vl;
   const authority=Math.min(1,Math.abs(vf)/9)*(1-.28*Math.min(1,speed/D.top))*(vf<-.5?-1:1);
-  const target=-car.steer*D.turn*authority*(hand?1.45:sliding?1.15:1);
+  const target=-car.steer*D.turn*authority*(hand?(D.trk?1.1:1.45):sliding?(D.trk?1:1.15):1);
   car.rate+=(target-car.rate)*Math.min(1,dt*(M.grip<.8?4:6.5));
   car.yaw+=car.rate*dt;
   // stability assist keeps slides from turning into spins
   if(speed>6&&vf>0){
-    const diff=wrap(Math.atan2(car.vx,car.vz)-car.yaw),lim=hand?1.15:.75;
+    const diff=wrap(Math.atan2(car.vx,car.vz)-car.yaw),lim=hand?(D.trk?.6:1.15):(D.trk?.38:.75);
     if(Math.abs(diff)>lim)car.yaw+=(diff-Math.sign(diff)*lim)*Math.min(1,dt*6);
     else if(!steerIn&&!hand)car.yaw+=diff*Math.min(1,dt*1.4);
   }
